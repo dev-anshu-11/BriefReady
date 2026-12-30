@@ -31,77 +31,29 @@ interface TourStep {
 
 const TOUR_STEPS: TourStep[] = [
   {
-    id: 'dashboard',
-    view: 'overview',
-    target: '[data-tour="nav-overview"]',
-    title: 'Your Project Command Centre',
+    id: 'paste-request',
+    view: 'brief_analyzer',
+    target: '[data-tour="brief-input"]',
+    title: '1. Paste Any Client Request',
     description:
-      'This is your project command centre. Here you can manage your projects and track requirement clarification progress.',
+      'Drop in a messy client email, WhatsApp note, or meeting summary here — no account or setup required.',
   },
   {
-    id: 'create-project',
-    view: 'projects',
-    target: '[data-tour="create-project"]',
-    title: 'Create a Project',
+    id: 'sample-request',
+    view: 'brief_analyzer',
+    target: '[data-tour="brief-sample"]',
+    title: '2. Or Try a Sample Request',
     description:
-      'Start by creating a project. Add its name, description, project category and basic client information.',
+      'In a hurry? Click Insert Sample Request to load a realistic vague e-commerce request in one click.',
   },
   {
-    id: 'client-request',
-    view: 'inbox',
-    target: '[data-tour="nav-inbox"]',
-    title: 'Add Client Requests',
+    id: 'analyze-request',
+    view: 'brief_analyzer',
+    target: '[data-tour="brief-analyze"]',
+    title: '3. Analyze, Edit & Copy',
     description:
-      "Paste a client's unstructured request or add relevant project documents. BriefReady uses this information as the starting point for requirement analysis.",
-  },
-  {
-    id: 'requirement-analysis',
-    view: 'projects',
-    target: '[data-tour="nav-projects"]',
-    title: 'Requirement Analysis',
-    description:
-      'Every extracted item is separated into four honest classifications. AI-generated insights are suggestions and must always be reviewed by a human.',
+      'BriefReady separates every item into four honest classifications so you can edit, save, push to a project, or copy a structured draft brief.',
     showClassifications: true,
-  },
-  {
-    id: 'clarifications',
-    view: 'clarifications',
-    target: '[data-tour="nav-clarifications"]',
-    title: 'Clarification Questions',
-    description:
-      'Review the questions generated to resolve ambiguity and identify missing information before development begins.',
-  },
-  {
-    id: 'decisions',
-    view: 'traceability',
-    target: '[data-tour="nav-traceability"]',
-    title: 'Decisions & Traceability',
-    description:
-      'Record important project decisions and link them from client source to delivery so the team has a clear, traceable understanding of what was agreed.',
-  },
-  {
-    id: 'brief',
-    view: 'reports',
-    target: '[data-tour="nav-reports"]',
-    title: 'Project Brief & Exports',
-    description:
-      'Transform reviewed requirements, decisions, assumptions and exclusions into a structured project brief and export package.',
-  },
-  {
-    id: 'handoff',
-    view: 'portal',
-    target: '[data-tour="nav-portal"]',
-    title: 'Client Review & Handoff',
-    description:
-      'Prepare a clear handoff containing project scope, requirements, decisions and relevant technical information for client sign-off and engineering.',
-  },
-  {
-    id: 'dependencies',
-    view: 'dependencies',
-    target: '[data-tour="nav-dependencies"]',
-    title: 'Dependencies & Impact',
-    description:
-      'See how requirements connect to each other and understand the potential impact of scope changes before committing to work.',
   },
 ];
 
@@ -154,7 +106,7 @@ export function OnboardingTour() {
   const [stepIndex, setStepIndex] = useState(0);
   const [spot, setSpot] = useState<SpotlightRect | null>(null);
 
-  const totalSteps = TOUR_STEPS.length + 1; // 9 spotlight steps + 1 completion screen
+  const totalSteps = TOUR_STEPS.length + 1; // 3 spotlight steps + 1 completion screen
   const currentStep = TOUR_STEPS[stepIndex];
 
   const finishTour = useCallback(() => {
@@ -198,7 +150,7 @@ export function OnboardingTour() {
     markOnboardingFinished();
     setPhase('closed');
     setSpot(null);
-    setActiveView('projects');
+    setActiveView('brief_analyzer');
   }, [setActiveView]);
 
   // Listen for "Replay Product Tour" event from Settings

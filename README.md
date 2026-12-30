@@ -23,7 +23,10 @@
 ## Main Features
 
 - **Brief Analyzer (Default Screen):** Paste any client request → get a structured, editable Draft Project Brief with deliverables, clarification questions, and labelled assumptions.
-- **Interactive Product Tour:** Guided 10-step spotlight walkthrough on first visit (skippable anytime and replayable from **Settings**).
+- **Interactive Product Tour:** Streamlined 4-step spotlight walkthrough focused on the core `Brief Analyzer` workflow (skippable anytime and replayable from **Settings**).
+- **Multi-Sample Presets & Exports:** One-click **E-Commerce**, **SaaS Platform**, and **Mobile App** samples, section-level copy, **Download `.md`**, **Download `.json`**, **Unsaved/Saved** state badges, and **Push to Project** workspace bridge.
+- **Contradiction, Duplicate & Prompt-Injection Checks:** Flags conflicting statements (e.g., cash-only vs online payment), similar duplicates, and untrusted instruction attempts directly on the brief.
+- **9 Domain Intelligence Profiles:** Tailored missing decisions and specific clarification questions for E-commerce, Web, Mobile, SaaS, APIs/Backend, AI/ML, Cybersecurity, Data Engineering, and Desktop Applications.
 - **Two-Way AI Communication Engine:** Draft context-aware outgoing emails and client replies across 12 message types and 6 tones — always requiring human approval before sending *(Demo Outbox mode until OAuth is connected)*.
 - **Client Review Portal (`/review/:token`):** Share a read-only, expiring, revocable link to a single approved brief version.
 - **Integrations & Notification Center:** Persistent alerts, preferences, browser push permission controls, and honest OAuth setup status for Gmail & Outlook.
@@ -69,7 +72,7 @@ Open **http://localhost:3000**.
 | `npm start` | Run production server |
 | `npm run lint` | Run TypeScript type check |
 | `npm test` | Run unit, security & isolation tests |
-| `npm run eval` | Run the AI evaluation benchmark |
+| `npm run eval` | Run the 15-case AI evaluation benchmark |
 
 ---
 
@@ -83,5 +86,5 @@ Open **http://localhost:3000**.
 
 ## Documentation
 
+- [PRODUCT_EXCELLENCE_AUDIT.md](./PRODUCT_EXCELLENCE_AUDIT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) · [TESTING_REPORT.md](./TESTING_REPORT.md) · [DECISIONS.md](./DECISIONS.md) · [FINAL_RELEASE_REPORT.md](./FINAL_RELEASE_REPORT.md)
 - [Round 2 Submission Package](./submission/) *(includes PDF report, completed features, testing report, and Round 3 roadmap)*
-- [ARCHITECTURE.md](./ARCHITECTURE.md) · [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) · [ROUND2_AUDIT_REPORT.md](./ROUND2_AUDIT_REPORT.md)

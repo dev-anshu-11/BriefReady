@@ -186,7 +186,7 @@ export function LandingEntry({
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Alex Lin"
+                      placeholder="Aarav Mehta"
                       className="w-full h-10 rounded-lg border border-outline bg-background px-3 text-[14px] text-on-surface"
                     />
                   </label>

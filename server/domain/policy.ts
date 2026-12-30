@@ -181,8 +181,12 @@ export function findContradictionPairs(items: SimpleItemForChecks[]): Array<{ it
   const oppositePairs: Array<[RegExp, RegExp, string]> = [
     [/\bguest\s+checkout\b/i, /\b(login|account)\s+(required|mandatory)\b/i, 'Guest checkout conflicts with mandatory account requirement.'],
     [/\bno\s+online\s+payment\b|\bcash\s+only\b/i, /\bpayment\s+must\s+be\s+online\b|\bonline\s+payment\b/i, 'Cash-only / no online payment conflicts with online payment requirement.'],
-    [/\bno\s+mobile\s+app\b|\bdesktop\s+only\b/i, /\b(ios|android|mobile)\s+app\b/i, 'Desktop-only constraint conflicts with mobile app requirement.'],
-    [/\bno\s+third[- ]party\b/i, /\b(stripe|razorpay|twilio|okta|salesforce)\b/i, 'No third-party constraint conflicts with external integration.'],
+    [/\bno\s+mobile\s+app\b|\bdesktop\s+only\b|\bweb\s+only\b/i, /\b(ios|android|mobile)\s+app\b/i, 'Web/desktop-only constraint conflicts with mobile app requirement.'],
+    [/\bno\s+third[- ]party\b/i, /\b(stripe|razorpay|twilio|okta|salesforce|paypal|sendgrid)\b/i, 'No third-party constraint conflicts with external integration.'],
+    [/\bno\s+login\b|\banonymous\s+only\b|\bno\s+accounts?\b/i, /\b(role[- ]based|user\s+accounts?|login\s+required|sso|oauth)\b/i, 'No-login / anonymous access conflicts with user account or role-based access requirement.'],
+    [/\boffline[- ]only\b|\bno\s+internet\b|\blocal[- ]only\b/i, /\b(real[- ]?time\s+sync|cloud[- ]only|live\s+sync)\b/i, 'Offline/local-only constraint conflicts with real-time cloud sync requirement.'],
+    [/\bfree\s+only\b|\bno\s+paid\s+plans?\b|\bno\s+payments?\b/i, /\b(subscription|paid\s+tier|billing|stripe|razorpay|online\s+payment)\b/i, 'Free/no-payment constraint conflicts with paid billing or payment requirement.'],
+    [/\bsingle[- ]user\b/i, /\b(multi[- ]tenant|invite\s+teammates|team\s+workspace|workspaces)\b/i, 'Single-user scope conflicts with multi-tenant or team collaboration requirement.'],
   ];
 
   const conflicts: Array<{ itemAId: string; itemBId: string; reason: string }> = [];

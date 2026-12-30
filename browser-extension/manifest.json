@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "BriefReady Companion",
-  "version": "1.0.0",
-  "description": "Quick-capture client emails from Gmail or Outlook into BriefReady with preview, deduplication, and Review Mode.",
+  "name": "BriefReady Companion — Capture Client Email",
+  "version": "1.1.0",
+  "description": "Quickly capture an open Gmail client email into BriefReady with preview, project selection, and duplicate protection.",
   "permissions": [
     "activeTab",
+    "scripting",
     "storage",
     "notifications"
   ],
@@ -12,16 +13,14 @@
     "http://localhost:3000/*"
   ],
   "optional_host_permissions": [
-    "https://mail.google.com/*",
-    "https://outlook.office.com/*",
-    "https://outlook.live.com/*"
+    "https://*.vercel.app/*"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "BriefReady Companion — Send to BriefReady"
+    "default_title": "BriefReady — Capture Client Email"
   },
   "options_page": "options.html"
 }

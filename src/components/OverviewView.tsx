@@ -263,7 +263,7 @@ export function OverviewView() {
   ).length;
   const openClrCount = state.clarifications.filter((c) => c.status !== 'resolved').length;
   const blockingClrCount = state.clarifications.filter((c) => c.status === 'blocking').length;
-  const firstName = state.userName.split(' ')[0] || 'Alex';
+  const firstName = state.userName.split(' ')[0] || 'Aarav';
 
   const filteredProjects = useMemo(() => {
     const q = projectSearch.trim().toLowerCase();

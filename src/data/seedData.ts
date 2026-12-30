@@ -1,9 +1,10 @@
 import type { AppState } from '../types';
+import avatarAaravMehta from '../assets/images/avatar_aarav_mehta.jpg';
 
 export const INTAKE_ILLUSTRATION = '/src/assets/images/intake_flow_illustration_1798487671942.jpg';
 export const INTELLIGENCE_ILLUSTRATION = '/src/assets/images/requirement_intelligence_illustration_1798487672774.jpg';
 export const HERO_WORKSPACE_BANNER = '/src/assets/images/hero_workspace_banner_1798489932895.jpg';
-export const AVATAR_ALEX_LIN = '/src/assets/images/avatar_alex_lin_1798489934363.jpg';
+export const AVATAR_AARAV_MEHTA = avatarAaravMehta;
 export const THUMB_FIELDOPS = '/src/assets/images/project_thumb_fieldops_1798489935202.jpg';
 export const THUMB_MERIDIAN = '/src/assets/images/project_thumb_meridian_1798489932547.jpg';
 export const THUMB_VELOCE = '/src/assets/images/project_thumb_veloce_1798489935758.jpg';
@@ -12,9 +13,9 @@ export const EMPTY_STATE_CLARITY = '/src/assets/images/empty_state_clarity_17984
 export function createSeedState(): AppState {
   return {
     workspaceName: 'Northstar Studio',
-    userName: 'Alex Lin',
-    userInitials: 'AL',
-    userEmail: 'alex@northstar.dev',
+    userName: 'Aarav Mehta',
+    userInitials: 'AM',
+    userEmail: 'aarav@northstar.dev',
     reviewModeEnabled: true,
     activeProjectId: 'proj-fieldops',
     channels: [
@@ -64,7 +65,7 @@ export function createSeedState(): AppState {
         id: 'proj-fieldops',
         name: 'FieldOps Dispatch Portal',
         client: 'Vance Logistics Group',
-        owner: 'Alex Lin',
+        owner: 'Aarav Mehta',
         baselineVersion: 'v1.4',
         lifecycleStage: 3,
         readiness: 68,
@@ -287,7 +288,7 @@ export function createSeedState(): AppState {
         id: 'proj-kestrel',
         name: 'Kestrel Telemetry Agent',
         client: 'Kestrel Industrial',
-        owner: 'Alex Lin',
+        owner: 'Aarav Mehta',
         baselineVersion: 'v0.9',
         lifecycleStage: 2,
         readiness: 76,
@@ -402,7 +403,7 @@ export function createSeedState(): AppState {
         confidence: 94,
         summary: 'From: Marcus Vance · Matched: FieldOps Dispatch · Extracted 2 new requirements & 1 scope delta.',
         rawBody:
-          'Hi Alex,\n\nFollowing up on Friday’s operations review: dispatchers must log a 15-minute shift handoff note with driver acknowledgement before releasing loads. Also, we want automated SMS ETA alerts when a truck crosses within 20 minutes of the dock, plus direct QuickBooks invoice export once POD is confirmed.\n\nCan we lock the SLA target at 99.5% uptime during weekday peaks?\n\nBest,\nMarcus Vance',
+          'Hi Aarav,\n\nFollowing up on Friday’s operations review: dispatchers must log a 15-minute shift handoff note with driver acknowledgement before releasing loads. Also, we want automated SMS ETA alerts when a truck crosses within 20 minutes of the dock, plus direct QuickBooks invoice export once POD is confirmed.\n\nCan we lock the SLA target at 99.5% uptime during weekday peaks?\n\nBest,\nMarcus Vance',
         signals: [
           {
             id: 'sig-1a',
@@ -481,7 +482,7 @@ export function createSeedState(): AppState {
         id: 'inb-3',
         channel: 'Browser Extension',
         subject: 'Captured Linear Comment Thread #FIN-88',
-        sender: 'Alex Lin (Extension)',
+        sender: 'Aarav Mehta (Extension)',
         receivedAt: '12m ago',
         state: 'new',
         matchedProjectId: 'proj-meridian',
@@ -604,7 +605,7 @@ export function createSeedState(): AppState {
       {
         id: 'txn-1',
         timestamp: '11:42 AM',
-        actor: 'Alex Lin',
+        actor: 'Aarav Mehta',
         category: 'inbox',
         action: 'Approved & Merged',
         detail: 'Merged Q3 Security Sign-off & SOC2 Controls into Meridian Billing API (v2.1).',
@@ -628,7 +629,7 @@ export function createSeedState(): AppState {
       {
         id: 'txn-4',
         timestamp: '09:18 AM',
-        actor: 'Alex Lin',
+        actor: 'Aarav Mehta',
         category: 'project',
         action: 'Lifecycle Updated',
         detail: 'Moved FieldOps Dispatch Portal to Stage 3 · Agreement.',
@@ -636,7 +637,7 @@ export function createSeedState(): AppState {
       {
         id: 'txn-5',
         timestamp: '08:52 AM',
-        actor: 'Alex Lin',
+        actor: 'Aarav Mehta',
         category: 'billing',
         action: 'Change Order Drafted',
         detail: 'Logged TXN-204 for SMS ETA alerts & QuickBooks invoice sync (+$4,800 · +28h).',

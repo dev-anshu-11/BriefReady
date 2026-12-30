@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Layers } from 'lucide-react';
-import { AVATAR_ALEX_LIN } from '../data/seedData';
+import { AVATAR_AARAV_MEHTA } from '../data/seedData';
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -83,7 +83,7 @@ export function UserAvatar({ name, initials, size = 'sm', className = '' }: User
 
   return (
     <img
-      src={AVATAR_ALEX_LIN}
+      src={AVATAR_AARAV_MEHTA}
       alt={name}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

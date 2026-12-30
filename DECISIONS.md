@@ -40,3 +40,15 @@ This file tracks key decisions, trade-offs, and conflicts identified against `In
 ## D-008: Strict Four-Class Taxonomy & Review State Separation
 - **Context:** Existing `types.ts` conflated `scope_change` with classification and lacked a separate review workflow.
 - **Decision:** Implement the SRS §9.1 four-class taxonomy (`confirmed`, `unclear`, `missing_decision`, `ai_insight`) strictly separated from `reviewState` (`pending`, `accepted`, `rejected`, `superseded`). Scope changes live in `ChangeProposal` against an immutable `ScopeBaseline`.
+
+## D-009: Core Workflow Navigation Isolation & Push-to-Project Bridge
+- **Context:** Exposing 12 top-level sidebar items alongside `Brief Analyzer` confused first-time judges and disconnected the quick analyzer from the seeded multi-project workspace.
+- **Decision:** Keep **Core Workflow** (`Brief Analyzer`) expanded at the top, group the remaining 11 demo/platform views inside a collapsed-by-default **Sample Workspace** drawer, streamline the onboarding tour to 4 steps inside `Brief Analyzer`, and add a **Push to Project** action that transfers analyzed requirements and questions into `AppContext`.
+
+## D-010: 9-Domain Intelligence & Full 4-Class Output in `BriefAnalyzerView`
+- **Context:** `BriefAnalyzerView` previously omitted `Proposed AI Insights`, `Contradictions`, `Duplicates`, `Exclusions`, and `injectionWarnings`, and `DOMAIN_CHECKLISTS` only covered 5 domains.
+- **Decision:** Wire `ai_insight`, `findContradictionPairs`, `findDuplicatePairs`, `extractRequestFacets`, `exclusions`, and `injectionWarnings` into `POST /api/brief/analyze` and render every section editable with section copy and `.md`/`.json` downloads. Expand domain detection and checklists to 9 domains and support `GEMINI_MODEL` env override with a 25s timeout.
+
+## D-011: Keep Public Round 2 Demo Endpoints Honest While Hardening Authenticated Routes
+- **Context:** Judges must open BriefReady and use `Brief Analyzer` without creating an account, while multi-tenant routes must remain strictly isolated.
+- **Decision:** Keep `/api/brief/analyze`, `/api/brief/saved`, and `/api/notifications` accessible for the public demo experience, add strict schema/size validation on `PUT /api/brief/saved` and `POST /api/brief/analyze`, enforce `organization_id` ownership verification on `POST /api/extension/import` when `projectId` is supplied, add HTTP security headers, and enable SQLite `PRAGMA busy_timeout = 5000;`.

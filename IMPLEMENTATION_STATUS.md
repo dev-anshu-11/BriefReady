@@ -1,6 +1,6 @@
 # BriefReady — Implementation Status
 
-> **Last Updated:** 29 December 2026  
+> **Last Updated:** 31 December 2026  
 > **Statuses:** `Planned` | `In Progress` | `Done` | `Blocked` | `Deferred`
 
 ## Wave 0 — Audit & Foundation
@@ -26,7 +26,8 @@
 | ID | Module | Priority | Status | Notes |
 |---|---|---|---|---|
 | M07 | Demo Experience & Judge Journey | P0 | Done | Self-explanatory 60-second landing screen, one-click isolated **Crumb & Co Bakery** demo (SRS §14.5), persistent `DEMO DATA` banner, workflow stepper, instant reset. |
-| M28 | Security, QA & Release Hardening | P0 | Done | 8/8 unit & isolation tests pass, HTML export XSS fixed (`escapeHtml`), prompt-injection guardrails tested, live HTTP E2E smoke test passed. |
+| M28 | Security, QA & Release Hardening | P0 | Done | 10/10 unit & adversarial tests pass, 15/15 AI eval gate pass (`0` unverified quotes, `2/2` injections caught), HTTP security headers, SQLite `busy_timeout`, strict payload validation, cross-tenant `404` on `/api/projects/:id` and `/api/extension/import`, HTML export XSS escaped (`escapeHtml`), live HTTP adversarial suite passed. |
+| M04+ | Core Brief Analyzer (4-Class + 9 Domains) | P0 | Done | `BriefAnalyzerView.tsx` renders all 4 taxonomy classes (`Confirmed`, `Unclear`, `Missing Decisions`, `Proposed AI Insights`), scoping facets, contradictions, duplicates, injection warnings, editable assumptions/exclusions, unsaved/saved/error state, `.md`/`.json` downloads, section copy, 3 sample presets, and `Push to Project` bridge. |
 
 ## Wave 3 — Scope Governance (P1)
 

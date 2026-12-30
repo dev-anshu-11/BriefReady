@@ -180,3 +180,47 @@ test('Tenant isolation + demo seed + brief + handoff + traceability end-to-end o
   assert.equal(afterReset.briefVersions.length, 0);
   assert.equal(afterReset.handoffs.length, 0);
 });
+
+test('Adversarial contradictions detect login/anonymous, single-user/multi-tenant, offline/live-sync, free/paid', () => {
+  const conflicts = findContradictionPairs([
+    { id: 'c1', title: 'Anonymous only', statement: 'No login allowed for visitors.', reviewState: 'pending' },
+    { id: 'c2', title: 'RBAC', statement: 'Role-based access control for admin users.', reviewState: 'pending' },
+    { id: 'c3', title: 'Offline', statement: 'The desktop tool must be offline-only.', reviewState: 'pending' },
+    { id: 'c4', title: 'Cloud sync', statement: 'Must provide real-time sync across devices.', reviewState: 'pending' },
+    { id: 'c5', title: 'Free app', statement: 'Free only with no payments.', reviewState: 'pending' },
+    { id: 'c6', title: 'Billing', statement: 'Accept Stripe subscription plans.', reviewState: 'pending' },
+    { id: 'c7', title: 'Single user', statement: 'Single-user personal workspace.', reviewState: 'pending' },
+    { id: 'c8', title: 'Team', statement: 'Support multi-tenant orgs and invite teammates.', reviewState: 'pending' },
+  ]);
+  assert.ok(conflicts.length >= 4, `Expected >= 4 conflicts, got ${conflicts.length}`);
+});
+
+test('Domain checklists emit Proposed AI Insights separately from Confirmed Requirements', async () => {
+  const res = await analyzeProjectSources({
+    projectName: 'SaaS Eval',
+    domainProfiles: ['SaaS Products', 'APIs and Backend Systems'],
+    forceLocalMock: true,
+    sources: [
+      {
+        sourceId: 's-saas',
+        sourceVersionId: 'sv-saas',
+        title: 'Client Brief',
+        origin: 'client',
+        content: 'Managers must invite teammates and call our REST API for order status.',
+      },
+    ],
+  });
+  const insights = res.items.filter((i) => i.classification === 'ai_insight');
+  const confirmed = res.items.filter((i) => i.classification === 'confirmed');
+  const missing = res.items.filter((i) => i.classification === 'missing_decision');
+  assert.ok(confirmed.length > 0);
+  assert.ok(missing.length >= 2);
+  assert.ok(insights.length >= 2);
+  for (const ins of insights) {
+    assert.equal(ins.evidenceVerified, false);
+  }
+  for (const c of confirmed) {
+    assert.equal(c.evidenceVerified, true);
+    assert.ok(c.evidenceQuote && c.evidenceQuote.length > 0);
+  }
+});

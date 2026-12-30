@@ -73,4 +73,16 @@ flowchart TB
 - `GET /api/projects/:id/traceability`
 - `GET /api/projects/:id/analysis` (feasibility, risks, dependency links & cycles, complexity ranges)
 - `GET/POST /api/memory` (project-private & org-shared retrieval with redaction preview)
-- `GET /api/projects/:id/audit`
+## 5. Product Excellence Hardening (31 December 2026)
+
+- **Default Core Workflow (`src/components/BriefAnalyzerView.tsx`):** Surfaces all 4 taxonomy classes (`Confirmed Requirements`, `Unclear Wording`, `Missing Decisions`, `Proposed AI Insights`), scoping facets (domains, roles, integrations, platforms, security notes), `Contradictions`, `Possible Duplicates`, `injectionWarnings`, editable `Assumptions` & `Exclusions`, dirty/saved/error state tracking, section copy, `.md`/`.json` file downloads, and `Push to Project` bridge into `AppContext`.
+- **9-Domain Intelligence Engine (`server/ai/provider.ts` & `server/routes/api.ts`):** `detectDomainsFromText` and `DOMAIN_CHECKLISTS` cover E-commerce Systems, Web Applications, Mobile Applications, SaaS Products, APIs and Backend Systems, AI/ML Products, Cybersecurity Tools, Data Engineering, and Desktop Applications without forcing `Web Applications` when another domain matches exclusively. `DOMAIN_INSIGHTS` proposes unconfirmed `ai_insight` suggestions strictly separated from `confirmed` items.
+- **Provider Configurability & Timeout:** Live Gemini calls respect `process.env.GEMINI_MODEL` (default `gemini-helium`) and enforce a 25s timeout per attempt. Without `GEMINI_API_KEY`, the server runs transparently in `local_rule_based` mode with exact UTF-16 quote verification.
+- **API & Persistence Hardening:**
+  - `server.ts` & `api/index.ts`: disable `x-powered-by`; set `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+  - `server/db.ts`: `PRAGMA busy_timeout = 5000;` alongside WAL mode and foreign keys.
+  - `PUT /api/brief/saved`: validates object shape, required strings, and 500 KB max payload size.
+  - `POST /api/brief/analyze`: enforces string input type, 10–50,000 char bounds, deduplicates clarification questions, and returns contradictions/duplicates/facets/insights/exclusions.
+  - `POST /api/extension/import`: verifies supplied `projectId` belongs to `req.user.organizationId` (`404` otherwise).
+  - `WorkspaceShell.tsx`: separates **Core Workflow** (`Brief Analyzer`) from collapsible **Sample Workspace (Demo Data)**, wires the Notifications Bell drawer to `GET /api/notifications` & `POST /api/notifications/read-all`, and lists `Brief Analyzer` and `Integrations & Alerts` in `Cmd/Ctrl+K`.
+  - Demo profile updated to **Aarav Mehta** (`AM`, `aarav@northstar.dev`) with bundled ES-imported portrait (`src/assets/images/avatar_aarav_mehta.jpg`).

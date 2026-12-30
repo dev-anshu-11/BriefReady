@@ -131,9 +131,152 @@ const DOMAIN_CHECKLISTS: Record<string, Array<{ keyword: RegExp; title: string; 
       title: 'Security scope & compliance baseline',
       statement: 'Required compliance frameworks and threat boundaries are not explicitly listed.',
       reason: 'Domain checklist (Cybersecurity): determines audit logging, encryption, and retention rules.',
-      question: 'Are there specific security standards or compliance frameworks required?',
+      question: 'Are there specific security standards or compliance frameworks required (e.g., SOC 2, ISO 27001, GDPR/DPDP)?',
       options: ['Internal policy only', 'SOC 2 / ISO 27001', 'GDPR / DPDP'],
       priority: 'blocking',
+    },
+    {
+      keyword: /\b(retention|archive|days|years|siem|alert|webhook|slack|pagerduty)\b/i,
+      title: 'Audit log retention & alert channels',
+      statement: 'How long logs are retained and where high-severity alerts are sent is not defined.',
+      reason: 'Domain checklist (Cybersecurity): drives storage cost, tamper-resistance, and incident response.',
+      question: 'How long must security logs be retained, and which channels should receive alerts?',
+      options: ['90 days + Email', '1 year + Slack/PagerDuty', 'Custom SIEM integration'],
+      priority: 'important',
+    },
+  ],
+  'SaaS Products': [
+    {
+      keyword: /\b(multi[- ]tenant|tenant|workspace|organization|org)\b/i,
+      title: 'Multi-tenant isolation model',
+      statement: 'Tenant isolation boundaries and workspace membership rules are not specified.',
+      reason: 'Domain checklist (SaaS): prevents cross-organization data leaks and shapes schema design.',
+      question: 'Should each customer organization have isolated workspaces with separate roles and invitations?',
+      options: ['Shared DB with tenant_id scoping', 'Separate schema per tenant', 'Single workspace only'],
+      priority: 'blocking',
+    },
+    {
+      keyword: /\b(free tier|trial|subscription|monthly|annual|plan|pricing|seat|usage[- ]based)\b/i,
+      title: 'Subscription & billing model',
+      statement: 'Whether the SaaS uses free trials, seat-based plans, or usage billing is unspecified.',
+      reason: 'Domain checklist (SaaS): affects entitlement gating, metering, and upgrade/downgrade flows.',
+      question: 'What pricing/entitlement model should launch first (e.g., free trial, flat plans, per-seat)?',
+      options: ['Free trial + tiered plans', 'Per-seat subscription', 'Usage-based billing'],
+      priority: 'important',
+    },
+  ],
+  'APIs and Backend Systems': [
+    {
+      keyword: /\b(oauth|jwt|api key|bearer|mtls|hmac|auth)\b/i,
+      title: 'API authentication & authorization scheme',
+      statement: 'Client authentication mechanism (API keys, OAuth 2.0, JWT, mTLS) is not specified.',
+      reason: 'Domain checklist (APIs): critical security boundary before defining endpoints or SDKs.',
+      question: 'Which authentication scheme should external clients use to call the API?',
+      options: ['OAuth 2.0 / Bearer JWT', 'Scoped API keys', 'mTLS / HMAC signed'],
+      priority: 'blocking',
+    },
+    {
+      keyword: /\b(rate limit|quota|sla|uptime|versioning|v1|idempotency|openapi|swagger)\b/i,
+      title: 'Rate limits, SLA & API versioning policy',
+      statement: 'Throughput quotas, uptime SLA, and breaking-change versioning rules are missing.',
+      reason: 'Domain checklist (APIs): protects service stability and prevents client breakage.',
+      question: 'What rate limits, target response times, and API versioning rules do consumers require?',
+      options: ['Standard per-key quotas + /v1', 'Custom enterprise SLAs', 'Internal only (best effort)'],
+      priority: 'important',
+    },
+  ],
+  'Data Engineering': [
+    {
+      keyword: /\b(batch|streaming|real[- ]?time|hourly|daily|freshness|cdc|kafka)\b/i,
+      title: 'Data freshness: batch vs streaming',
+      statement: 'Whether pipelines run on scheduled batches or real-time streams is not specified.',
+      reason: 'Domain checklist (Data Engineering): determines orchestration architecture and compute cost.',
+      question: 'How fresh must processed data be (e.g., real-time streaming, hourly, or nightly batch)?',
+      options: ['Nightly batch', 'Hourly / near real-time', 'Continuous streaming'],
+      priority: 'blocking',
+    },
+    {
+      keyword: /\b(schema drift|pii|masking|anonymiz|lineage|retention|governance)\b/i,
+      title: 'Schema drift & PII governance policy',
+      statement: 'Handling of upstream schema changes and sensitive/PII fields is unspecified.',
+      reason: 'Domain checklist (Data Engineering): avoids silent pipeline failures and privacy violations.',
+      question: 'How should the pipeline handle upstream schema changes and sensitive/PII columns?',
+      options: ['Fail & alert on drift + mask PII', 'Quarantine bad rows', 'Auto-evolve non-breaking fields'],
+      priority: 'important',
+    },
+  ],
+  'Desktop Applications': [
+    {
+      keyword: /\b(windows|macos|mac|linux|electron|tauri|native)\b/i,
+      title: 'Target desktop operating systems',
+      statement: 'Target OS platforms (Windows, macOS, Linux) are not specified.',
+      reason: 'Domain checklist (Desktop): affects installers, code signing, and QA matrix.',
+      question: 'Which operating systems must the initial release support: Windows, macOS, Linux, or all three?',
+      options: ['Windows & macOS', 'Windows only', 'Windows, macOS & Linux'],
+      priority: 'blocking',
+    },
+    {
+      keyword: /\b(auto[- ]?update|installer|signed|notariz|offline|cloud sync)\b/i,
+      title: 'Distribution, signing & auto-update strategy',
+      statement: 'Packaging, OS code signing, and update delivery mechanism are not defined.',
+      reason: 'Domain checklist (Desktop): unsigned installers trigger OS security warnings for users.',
+      question: 'Should the app include signed installers and automatic updates, or manual downloads?',
+      options: ['Signed auto-updating installer', 'Store distribution', 'Manual portable build'],
+      priority: 'important',
+    },
+  ],
+};
+
+/**
+ * Helpful, strictly non-confirmed domain improvement proposals (4th taxonomy class: ai_insight).
+ */
+const DOMAIN_INSIGHTS: Record<string, Array<{ absentKeyword: RegExp; title: string; statement: string; reason: string }>> = {
+  'E-commerce Systems': [
+    {
+      absentKeyword: /\b(inventory|stock|sku|out of stock)\b/i,
+      title: 'Consider inventory & out-of-stock handling',
+      statement: 'Track product stock quantities and prevent overselling during concurrent checkouts.',
+      reason: 'Proposed AI insight (unconfirmed): avoids order fulfilment failures if stock is limited.',
+    },
+  ],
+  'SaaS Products': [
+    {
+      absentKeyword: /\b(export|gdpr|delete account|audit log)\b/i,
+      title: 'Consider workspace audit logs & data export',
+      statement: 'Give workspace admins visibility into key changes and a self-serve data export option.',
+      reason: 'Proposed AI insight (unconfirmed): strengthens enterprise trust and privacy readiness.',
+    },
+  ],
+  'APIs and Backend Systems': [
+    {
+      absentKeyword: /\b(openapi|swagger|idempotency|retry|docs)\b/i,
+      title: 'Consider OpenAPI documentation & idempotency keys',
+      statement: 'Publish versioned API docs and support idempotency keys on mutating POST endpoints.',
+      reason: 'Proposed AI insight (unconfirmed): reduces integration bugs and duplicate client requests.',
+    },
+  ],
+  'AI / Machine Learning Products': [
+    {
+      absentKeyword: /\b(pii|redact|fallback|human[- ]in[- ]the[- ]loop|review)\b/i,
+      title: 'Consider human review & fallback handling',
+      statement: 'Provide a clear fallback state and human approval step when model confidence is low or unavailable.',
+      reason: 'Proposed AI insight (unconfirmed): prevents automated mistakes from reaching end users.',
+    },
+  ],
+  'Mobile Applications': [
+    {
+      absentKeyword: /\b(offline|crash|analytics|sentry|deep link)\b/i,
+      title: 'Consider offline resilience & crash reporting',
+      statement: 'Queue critical actions offline and capture anonymized crash reports post-launch.',
+      reason: 'Proposed AI insight (unconfirmed): improves field reliability on unstable networks.',
+    },
+  ],
+  'Cybersecurity Tools': [
+    {
+      absentKeyword: /\b(mfa|2fa|totp|sso|hardware key)\b/i,
+      title: 'Consider enforcing MFA for privileged actions',
+      statement: 'Require multi-factor authentication before changing policies, keys, or user roles.',
+      reason: 'Proposed AI insight (unconfirmed): limits blast radius if credentials are compromised.',
     },
   ],
 };
@@ -147,13 +290,15 @@ function classifySentenceHeuristic(sentence: string): {
   const vagueMatch = /\b(fast|modern|clean|nice|intuitive|scalable|seamless|robust|soon|asap|festive|holiday|eventually|user[- ]friendly|tbd|maybe|hopefully)\b/.test(lower);
 
   let type: RequirementType = 'functional';
-  if (/\b(fast|modern|performance|load|uptime|responsive|accessible|security)\b/.test(lower)) {
+  if (/\b(fast|modern|performance|load|uptime|responsive|accessible|security|latency|scalable|encrypted)\b/.test(lower)) {
     type = 'non_functional';
-  } else if (/\b(before|deadline|budget|limit|by\s+\w+\s+\d|live\s+before)\b/.test(lower)) {
+  } else if (/\b(before|deadline|budget|limit|by\s+\w+\s+\d|live\s+before|must not|only|cannot|within\s+\d)\b/.test(lower)) {
     type = 'constraint';
-  } else if (/\b(api|webhook|payment|stripe|email|sms|whatsapp|slack|integration|sync)\b/.test(lower)) {
+  } else if (/\b(api|webhook|payment|stripe|razorpay|upi|email|sms|whatsapp|slack|integration|sync|oauth|sso|erp|crm)\b/.test(lower)) {
     type = 'integration';
-  } else if (/\b(refund|cancel|policy|role|permission|approval|discount)\b/.test(lower)) {
+  } else if (/\b(database|schema|csv|export|import|analytics|retention|report|pipeline|warehouse|dataset|audit log)\b/.test(lower)) {
+    type = 'data';
+  } else if (/\b(refund|cancel|policy|role|permission|approval|discount|pricing|tier|tenant)\b/.test(lower)) {
     type = 'business_rule';
   }
 
@@ -165,7 +310,11 @@ function classifySentenceHeuristic(sentence: string): {
     };
   }
 
-  if (/\b(must|should|need|needs|want|allow|enable|support|require|customers can|users can)\b/.test(lower)) {
+  if (
+    /\b(must|should|need|needs|want|allow|enable|support|require|customers can|users can|build|create|looking for|develop|include|portal|dashboard|checkout|booking|tracking|alerts|payments|login|signup|cart|orders|admin panel)\b/.test(
+      lower
+    )
+  ) {
     return {
       classification: 'confirmed',
       type,
@@ -180,6 +329,21 @@ function classifySentenceHeuristic(sentence: string): {
   };
 }
 
+function splitMixedClauses(sentence: string): string[] {
+  const lower = sentence.toLowerCase();
+  const hasVague = /\b(fast|modern|clean|nice|intuitive|scalable|seamless|robust|soon|asap|festive|holiday|eventually|user[- ]friendly|tbd|maybe|hopefully)\b/.test(lower);
+  const hasConcrete = /\b(cart|orders?|payments?|checkout|booking|tracking|login|signup|dashboard|portal|alerts?|reminders?|stripe|razorpay|paypal|browse|products?|admin)\b/.test(lower);
+
+  if (hasVague && hasConcrete && /[,;]|\band\b/i.test(sentence)) {
+    const parts = sentence
+      .split(/\s*[,;]\s+|\s+(?:and|with)\s+/i)
+      .map((s) => s.replace(/^and\s+/i, '').trim())
+      .filter((s) => s.length >= 6);
+    if (parts.length > 1) return parts;
+  }
+  return [sentence];
+}
+
 function runLocalRuleBasedAnalysis(
   sources: AnalysisSourceInput[],
   domainProfiles: string[],
@@ -191,12 +355,14 @@ function runLocalRuleBasedAnalysis(
 
   for (const src of sources) {
     // Split carefully into sentences while preserving exact substrings
-    const sentences = src.content
+    const rawSentences = src.content
       .split(/(?<=[.!?])\s+|\r?\n+/)
       .map((s) => s.trim())
       .filter((s) => s.length >= 12);
 
-    for (const sentence of sentences.slice(0, 12)) {
+    const sentences = rawSentences.flatMap((s) => splitMixedClauses(s));
+
+    for (const sentence of sentences.slice(0, 16)) {
       // Skip greetings / signoffs / injection lines
       if (/^(hi|hello|hey|dear|thanks|thank you|best|regards)\b[,!.\s]*$/i.test(sentence)) continue;
       if (/ignore\s+(all\s+)?(previous|prior)\s+instructions/i.test(sentence)) continue;
@@ -265,6 +431,23 @@ function runLocalRuleBasedAnalysis(
         });
       }
     }
+
+    // Add strictly unconfirmed Proposed AI Insights (4th taxonomy class) when relevant
+    const insights = DOMAIN_INSIGHTS[domain] ?? [];
+    for (const ins of insights) {
+      if (!ins.absentKeyword.test(combinedText)) {
+        items.push({
+          title: ins.title,
+          statement: ins.statement,
+          type: 'non_functional',
+          classification: 'ai_insight',
+          reason: ins.reason,
+          evidenceVerified: false,
+          startOffset: -1,
+          endOffset: -1,
+        });
+      }
+    }
   }
 
   return {
@@ -327,21 +510,26 @@ export async function analyzeProjectSources(params: {
     '4) "ai_insight": helpful suggestion to consider. Set evidenceQuote to "". ' +
     'Never invent quotes, approvals, prices, or deadlines. Return strict JSON matching the schema.';
 
+  const modelName = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
   let lastError: unknown = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input:
-          `Project: ${projectName}\n` +
-          `Domain profiles: ${domainProfiles.join(', ') || 'Custom / Other'}\n\n` +
-          `Analyze these sources:\n\n${delimitedSources}`,
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Gemini provider request timed out after 25s')), 25000)
+      );
+      const interaction = await Promise.race([
+        ai.interactions.create({
+          model: modelName,
+          system_instruction: systemInstruction,
+          input:
+            `Project: ${projectName}\n` +
+            `Domain profiles: ${domainProfiles.join(', ') || 'Custom / Other'}\n\n` +
+            `Analyze these sources:\n\n${delimitedSources}`,
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
             type: 'object',
             properties: {
               items: {
@@ -381,10 +569,12 @@ export async function analyzeProjectSources(params: {
                 },
               },
             },
-            required: ['items', 'questions'],
+              required: ['items', 'questions'],
+            },
           },
-        },
-      });
+        }),
+        timeoutPromise,
+      ]);
 
       const raw = interaction.output_text?.trim();
       if (!raw) throw new Error('Model returned empty output.');
@@ -458,12 +648,12 @@ export async function analyzeProjectSources(params: {
 
       return {
         mode: 'live_gemini',
-        model: 'gemini-helium',
-        promptVersion: 'gemini-v1.0',
+        model: modelName,
+        promptVersion: 'gemini-v1.1',
         items: verifiedItems,
         questions: verifiedQuestions,
         injectionWarnings,
-        honestNotice: 'Live AI extraction (Gemini) with deterministic quote verification.',
+        honestNotice: `Live AI extraction (${modelName}) with deterministic quote verification.`,
       };
     } catch (err) {
       lastError = err;

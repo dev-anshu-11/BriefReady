@@ -3,40 +3,67 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BriefReady Companion</title>
+  <title>BriefReady — Capture Client Email</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      width: 360px;
+      width: 368px;
       margin: 0;
       padding: 14px;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       background: #f4f6f8;
-      color: #172033;
+      color: #14243a;
     }
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid #e3e7ed;
+      border-bottom: 1px solid #d8e0ec;
       padding-bottom: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    h1 { font-size: 15px; margin: 0; font-weight: 700; }
-    .sub { font-size: 11px; color: #667085; margin: 2px 0 0; }
-    .link { font-size: 11px; color: #234fe6; text-decoration: none; cursor: pointer; background: none; border: none; padding: 0; }
-    .badge {
-      display: inline-block;
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #2563eb;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    h1 { font-size: 14.5px; margin: 0; font-weight: 700; color: #14243a; }
+    .sub { font-size: 10.5px; color: #667085; margin: 1px 0 0; }
+    .link {
       font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: #fff4e0;
-      color: #924f04;
-      border: 1px solid #f0cf8e;
-      margin-bottom: 8px;
+      color: #2563eb;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 4px;
+      font-weight: 600;
     }
-    .badge.ok { background: #e5f8f0; color: #0b6644; border-color: #9bd8bc; }
-    label { display: block; font-size: 11px; font-weight: 600; margin: 8px 0 3px; color: #344054; }
+    .state-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      border: 1px solid #d8e0ec;
+      background: #fff;
+      color: #526176;
+    }
+    .state-pill.ok { background: #e5f8f0; color: #0b6644; border-color: #9bd8bc; }
+    .state-pill.warn { background: #fff4e0; color: #924f04; border-color: #f0cf8e; }
+    .state-pill.err { background: #feebed; color: #9c222c; border-color: #f5b6bc; }
+    .row { display: flex; gap: 6px; margin-bottom: 8px; }
+    label { display: block; font-size: 11px; font-weight: 600; margin: 7px 0 3px; color: #344054; }
     input, select, textarea {
       width: 100%;
       padding: 7px 9px;
@@ -44,87 +71,87 @@
       border-radius: 6px;
       font-size: 12px;
       background: #fff;
-      color: #172033;
+      color: #14243a;
     }
-    textarea { min-height: 70px; resize: vertical; }
-    .row { display: flex; gap: 6px; margin-top: 8px; }
+    textarea { min-height: 74px; resize: vertical; line-height: 1.4; }
     button.primary {
       width: 100%;
       margin-top: 10px;
       padding: 9px;
       border: none;
-      border-radius: 6px;
-      background: #234fe6;
+      border-radius: 7px;
+      background: #2563eb;
       color: #fff;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
     button.secondary {
-      width: 100%;
-      padding: 7px 9px;
+      flex: 1;
+      padding: 7px 8px;
       border: 1px solid #d2d8e2;
       border-radius: 6px;
       background: #fff;
-      color: #172033;
-      font-size: 12px;
-      font-weight: 500;
+      color: #14243a;
+      font-size: 11.5px;
+      font-weight: 600;
       cursor: pointer;
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .status {
-      margin-top: 10px;
+    .msg {
+      margin-top: 8px;
       padding: 8px 10px;
       border-radius: 6px;
       font-size: 12px;
       display: none;
+      line-height: 1.35;
     }
-    .status.show { display: block; }
-    .status.ok { background: #e5f8f0; color: #0b6644; border: 1px solid #9bd8bc; }
-    .status.err { background: #feebed; color: #9c222c; border: 1px solid #f5b6bc; }
-    .meta { font-size: 10px; color: #667085; margin-top: 8px; line-height: 1.4; }
+    .msg.show { display: block; }
+    .msg.ok { background: #e5f8f0; color: #0b6644; border: 1px solid #9bd8bc; }
+    .msg.err { background: #feebed; color: #9c222c; border: 1px solid #f5b6bc; }
+    .meta { font-size: 10px; color: #667085; margin-top: 9px; line-height: 1.35; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div>
-      <h1>BriefReady Companion</h1>
-      <p class="sub">Clarity Before Commitment · Quick Capture</p>
+    <div class="brand">
+      <div class="logo">BR</div>
+      <div>
+        <h1>Capture Client Email</h1>
+        <p class="sub">BriefReady Companion · Gmail Quick Capture</p>
+      </div>
     </div>
     <button id="optionsBtn" class="link" type="button">Settings</button>
   </div>
 
-  <div id="connBadge" class="badge">Checking BriefReady connection…</div>
+  <div id="statePill" class="state-pill">Checking connection…</div>
 
   <div class="row">
-    <button id="captureBtn" class="secondary" type="button">Capture Open Email</button>
-    <button id="connectBtn" class="secondary" type="button">Connect Demo</button>
+    <button id="connectBtn" class="secondary" type="button">Connect BriefReady</button>
+    <button id="captureBtn" class="secondary" type="button">Detect Open Email</button>
   </div>
 
-  <label for="projectSelect">Target Project</label>
+  <label for="projectSelect">BriefReady Project</label>
   <select id="projectSelect">
-    <option value="">Select or load projects…</option>
+    <option value="">Unassigned Communications</option>
   </select>
 
-  <label for="sender">Detected Sender / Client</label>
+  <label for="sender">Sender</label>
   <input id="sender" type="text" placeholder="client@company.com" />
 
-  <label for="subject">Email Subject</label>
-  <input id="subject" type="text" placeholder="Paste or capture subject" />
+  <label for="subject">Subject</label>
+  <input id="subject" type="text" placeholder="Email subject" />
 
-  <label for="body">Email Preview (Untrusted Data)</label>
-  <textarea id="body" placeholder="Click 'Capture Open Email' on Gmail/Outlook or paste email text here…"></textarea>
-
-  <label for="note">Optional Internal Note</label>
-  <input id="note" type="text" placeholder="e.g., Check SSO scope before replying" />
+  <label for="body">Preview (Editable / Manual Fallback)</label>
+  <textarea id="body" placeholder="Open an email in Gmail and click Detect Open Email, or paste text here…"></textarea>
 
   <button id="importBtn" class="primary" type="button">Import to BriefReady</button>
-  <button id="openAppBtn" class="secondary" type="button" style="margin-top:6px;display:none;">Open in BriefReady</button>
+  <button id="openAppBtn" class="secondary" type="button" style="width:100%;margin-top:6px;display:none;">Open in BriefReady</button>
 
-  <div id="statusMsg" class="status"></div>
+  <div id="statusMsg" class="msg"></div>
 
   <p class="meta">
-    Privacy: Capture runs only when you click. No mailbox passwords or cookies are read. Automatic monitoring is opt-in and requires server OAuth configuration.
+    Minimum permissions (<code>activeTab</code>, <code>scripting</code>). Captures only when you click — never reads passwords, cookies, or unrelated websites.
   </p>
 
   <script src="popup.js"></script>

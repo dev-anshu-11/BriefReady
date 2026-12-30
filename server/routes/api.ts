@@ -19,6 +19,8 @@ import { analyzeProjectSources, isGeminiConfigured } from '../ai/provider.ts';
 import {
   detectPromptInjection,
   enforceClassificationPolicy,
+  findContradictionPairs,
+  findDuplicatePairs,
   nowIso,
   sha256,
   uid,
@@ -661,11 +663,12 @@ apiRouter.post('/projects/:id/analyze', requireAuth, requirePermission('source:w
         id, organization_id, project_id, mode, model, prompt_version,
         source_version_ids_json, items_created, questions_created,
         injection_warnings_json, outcome, error_message, created_at
-      ) VALUES (?, ?, ?, 'live_gemini', 'gemini-helium', 'gemini-v1.0', ?, 0, 0, '[]', 'failed', ?, ?)
+      ) VALUES (?, ?, ?, 'live_gemini', ?, 'gemini-v1.1', ?, 0, 0, '[]', 'failed', ?, ?)
     `).run(
       uid('run'),
       orgId,
       projectId,
+      process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
       JSON.stringify(sourcesToAnalyze.map((s) => s.latestVersionId)),
       message,
       nowIso()
@@ -2166,7 +2169,7 @@ apiRouter.post('/comms/draft', async (req: Request, res: Response) => {
         const { GoogleGenAI } = await import('@google/genai');
         const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
         const interaction = await ai.interactions.create({
-          model: 'gemini-helium',
+          model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
           system_instruction:
             'You are BriefReady, a sharp project communication assistant. Draft a concise, human-sounding client email. ' +
             'NEVER invent prices, delivery dates, client approvals, or completed work — use [TO BE CONFIRMED] placeholders instead. ' +
@@ -2544,11 +2547,9 @@ apiRouter.put('/notifications/preferences', (req: Request, res: Response) => {
   res.json({ ok: true, preferences: merged });
 });
 
-// 20. Browser Companion Extension Import Endpoint (M29 — Deduplicated Quick Capture)
-apiRouter.post('/extension/import', async (req: Request, res: Response) => {
-  ensureIntegrationsTables();
-  const db = getDb();
-  db.exec(`
+// 20. Browser Companion Extension Import Endpoints (M29 — Authenticated & Deduplicated Quick Capture)
+function ensureExtensionImportsTable() {
+  getDb().exec(`
     CREATE TABLE IF NOT EXISTS extension_imports (
       id TEXT PRIMARY KEY,
       provider TEXT NOT NULL,
@@ -2566,6 +2567,35 @@ apiRouter.post('/extension/import', async (req: Request, res: Response) => {
       created_at TEXT NOT NULL
     )
   `);
+}
+
+apiRouter.get('/extension/imports', (_req: Request, res: Response) => {
+  ensureExtensionImportsTable();
+  const rows = getDb()
+    .prepare('SELECT * FROM extension_imports ORDER BY created_at DESC LIMIT 50')
+    .all() as Array<Record<string, unknown>>;
+  res.json({
+    imports: rows.map((r) => ({
+      id: String(r.id),
+      provider: String(r.provider),
+      providerMessageId: String(r.provider_message_id),
+      threadId: r.thread_id ? String(r.thread_id) : undefined,
+      sender: String(r.sender),
+      subject: String(r.subject),
+      body: String(r.body),
+      projectId: r.project_id ? String(r.project_id) : null,
+      projectName: String(r.project_name || 'Unassigned Communications'),
+      receivedAt: r.received_at ? String(r.received_at) : String(r.created_at),
+      signalsCount: Number(r.signals_count || 0),
+      createdAt: String(r.created_at),
+    })),
+  });
+});
+
+apiRouter.post('/extension/import', requireAuth, async (req: AuthedRequest, res: Response) => {
+  ensureIntegrationsTables();
+  ensureExtensionImportsTable();
+  const db = getDb();
 
   const provider = String(req.body?.provider ?? 'manual').trim();
   const providerMessageId = String(req.body?.providerMessageId ?? `ext-${uid('msg')}`).trim();
@@ -2581,6 +2611,21 @@ apiRouter.post('/extension/import', async (req: Request, res: Response) => {
   if (!body) {
     res.status(400).json({ code: 'EMPTY_BODY', message: 'Email body cannot be empty.', retryable: false });
     return;
+  }
+
+  // SEC-001: If projectId is supplied, verify it belongs to the authenticated user's organization
+  if (projectId) {
+    const owned = db
+      .prepare('SELECT id FROM projects WHERE id = ? AND organization_id = ?')
+      .get(projectId, req.user!.organizationId);
+    if (!owned) {
+      res.status(404).json({
+        code: 'PROJECT_NOT_FOUND',
+        message: 'Target project not found in your workspace.',
+        retryable: false,
+      });
+      return;
+    }
   }
 
   // Strict deduplication by provider_message_id
@@ -2679,22 +2724,100 @@ apiRouter.post('/extension/import', async (req: Request, res: Response) => {
 function detectDomainsFromText(text: string): string[] {
   const lower = text.toLowerCase();
   const domains: string[] = [];
-  if (/\b(shop|store|e-?commerce|cart|checkout|product|browse|clothing|order|cake|bakery|payment)\b/.test(lower)) {
+  if (/\b(shop|store|e-?commerce|cart|checkout|product|browse|clothing|order|cake|bakery|online payment|upi)\b/.test(lower)) {
     domains.push('E-commerce Systems');
   }
-  if (/\b(ios|android|mobile app|flutter|react native)\b/.test(lower)) {
+  if (/\b(ios|android|mobile app|flutter|react native|play store|app store)\b/.test(lower)) {
     domains.push('Mobile Applications');
   }
-  if (/\b(ai|ml|machine learning|llm|chatbot|summarize|predict)\b/.test(lower)) {
+  if (/\b(saas|multi[- ]tenant|workspaces?|subscription|per[- ]seat|invite teammates|free trial)\b/.test(lower)) {
+    domains.push('SaaS Products');
+  }
+  if (/\b(rest api|graphql|endpoint|webhook|microservice|sdk|backend api|api key|rate limit|openapi)\b/.test(lower)) {
+    domains.push('APIs and Backend Systems');
+  }
+  if (/\b(ai|ml|machine learning|llm|chatbot|summarize|predict|embedding|rag|model)\b/.test(lower)) {
     domains.push('AI / Machine Learning Products');
   }
-  if (/\b(security|audit|compliance|threat|penetration|encryption)\b/.test(lower)) {
+  if (/\b(security|audit log|compliance|threat|penetration|encryption|soc ?2|siem|vulnerability|mfa)\b/.test(lower)) {
     domains.push('Cybersecurity Tools');
   }
-  if (!domains.includes('Web Applications')) {
-    domains.push('Web Applications');
+  if (/\b(etl|elt|data pipeline|warehouse|snowflake|bigquery|kafka|streaming|batch job|airflow|schema drift)\b/.test(lower)) {
+    domains.push('Data Engineering');
+  }
+  if (/\b(desktop app|windows app|macos|linux app|electron|tauri|installer|offline desktop)\b/.test(lower)) {
+    domains.push('Desktop Applications');
+  }
+  if (domains.length === 0 || /\b(web app|website|portal|browser|dashboard|admin panel)\b/.test(lower)) {
+    if (!domains.includes('Web Applications')) {
+      domains.push('Web Applications');
+    }
   }
   return domains;
+}
+
+function extractRequestFacets(text: string) {
+  const roles = new Set<string>();
+  const integrations = new Set<string>();
+  const securityNotes = new Set<string>();
+  const platforms = new Set<string>();
+
+  const roleMatchers: Array<[RegExp, string]> = [
+    [/\bcustomers?|shoppers?|buyers?\b/i, 'Customer / Buyer'],
+    [/\badmins?|administrators?\b/i, 'Admin'],
+    [/\bstaff|operators?|dispatchers?\b/i, 'Staff / Operator'],
+    [/\bdrivers?|couriers?|riders?\b/i, 'Driver / Courier'],
+    [/\bdoctors?|clinicians?|patients?\b/i, 'Doctor / Patient'],
+    [/\bmanagers?|team leads?\b/i, 'Manager / Lead'],
+    [/\busers?|teammates?|members?\b/i, 'End User / Member'],
+  ];
+  for (const [re, label] of roleMatchers) if (re.test(text)) roles.add(label);
+
+  const intMatchers: Array<[RegExp, string]> = [
+    [/\bstripe\b/i, 'Stripe'],
+    [/\brazorpay\b/i, 'Razorpay'],
+    [/\bpaypal\b/i, 'PayPal'],
+    [/\bupi\b/i, 'UPI'],
+    [/\bonline payments?|payment gateway\b/i, 'Payment gateway (provider TBD)'],
+    [/\bsms|twilio\b/i, 'SMS notifications'],
+    [/\bwhatsapp\b/i, 'WhatsApp'],
+    [/\bemail|sendgrid|gmail|outlook\b/i, 'Email'],
+    [/\bslack\b/i, 'Slack'],
+    [/\bpush (alerts?|notifications?)\b/i, 'Push notifications'],
+    [/\bgps|maps?\b/i, 'Maps / GPS tracking'],
+    [/\boauth|sso|okta\b/i, 'SSO / OAuth'],
+    [/\bquickbooks|erp|crm|salesforce\b/i, 'ERP / Accounting / CRM'],
+    [/\bwebhooks?\b/i, 'Webhooks'],
+  ];
+  for (const [re, label] of intMatchers) if (re.test(text)) integrations.add(label);
+
+  const secMatchers: Array<[RegExp, string]> = [
+    [/\b(login|sign[- ]?in|auth|password|sso|oauth)\b/i, 'Authentication required'],
+    [/\b(role|permission|rbac|admin panel)\b/i, 'Role-based access control needed'],
+    [/\b(audit log|trail)\b/i, 'Audit logging mentioned'],
+    [/\b(encrypt|https|tls)\b/i, 'Encryption / transport security'],
+    [/\b(gdpr|dpdp|hipaa|soc ?2|iso ?27001|compliance)\b/i, 'Compliance baseline mentioned'],
+    [/\b(mfa|2fa|totp)\b/i, 'Multi-factor authentication'],
+  ];
+  for (const [re, label] of secMatchers) if (re.test(text)) securityNotes.add(label);
+
+  const platMatchers: Array<[RegExp, string]> = [
+    [/\bwebsite|web app|browser|portal\b/i, 'Web browser'],
+    [/\bios|iphone\b/i, 'iOS'],
+    [/\bandroid\b/i, 'Android'],
+    [/\bwindows\b/i, 'Windows'],
+    [/\bmacos|mac\b/i, 'macOS'],
+    [/\blinux\b/i, 'Linux'],
+    [/\brest api|graphql|api\b/i, 'API / Backend'],
+  ];
+  for (const [re, label] of platMatchers) if (re.test(text)) platforms.add(label);
+
+  return {
+    roles: [...roles],
+    integrations: [...integrations],
+    securityNotes: [...securityNotes],
+    platforms: [...platforms],
+  };
 }
 
 function ensureSavedBriefsTable() {
@@ -2707,10 +2830,39 @@ function ensureSavedBriefsTable() {
   `);
 }
 
+function validateBriefPayload(raw: unknown): { ok: true; value: Record<string, unknown> } | { ok: false; message: string } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, message: 'Brief payload must be a JSON object.' };
+  }
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.projectName !== 'string' || typeof obj.originalRequest !== 'string') {
+    return { ok: false, message: 'Brief payload must include projectName and originalRequest strings.' };
+  }
+  if (obj.originalRequest.length > 50000 || obj.projectName.length > 300) {
+    return { ok: false, message: 'Brief payload fields exceed allowed size limits.' };
+  }
+  const serialized = JSON.stringify(obj);
+  if (serialized.length > 500_000) {
+    return { ok: false, message: 'Brief payload exceeds the 500 KB storage limit.' };
+  }
+  return { ok: true, value: obj };
+}
+
 apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
   try {
-    const rawText = String(req.body?.text ?? '').trim();
-    const projectName = String(req.body?.projectName ?? '').trim() || 'Client Project Draft Brief';
+    if (typeof req.body?.text !== 'string') {
+      res.status(400).json({
+        code: 'INVALID_REQUEST',
+        message: 'Request text must be a plain text string.',
+        retryable: false,
+      });
+      return;
+    }
+    const rawText = req.body.text.trim();
+    const projectName =
+      typeof req.body?.projectName === 'string' && req.body.projectName.trim()
+        ? req.body.projectName.trim().slice(0, 180)
+        : 'Client Project Draft Brief';
 
     if (!rawText) {
       res.status(400).json({
@@ -2738,6 +2890,7 @@ apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
     }
 
     const detectedDomains = detectDomainsFromText(rawText);
+    const facets = extractRequestFacets(rawText);
     const analysis = await analyzeProjectSources({
       projectName,
       domainProfiles: detectedDomains,
@@ -2752,7 +2905,7 @@ apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
       ],
     });
 
-    // Build honest, evidence-linked structured draft brief strictly from analyzed text
+    // Build honest, evidence-linked structured draft brief strictly from analyzed text (all 4 taxonomy classes)
     const confirmedRequirements = analysis.items
       .filter((i) => i.classification === 'confirmed' && i.evidenceVerified)
       .map((i, idx) => ({
@@ -2760,8 +2913,10 @@ apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
         code: `REQ-${String(idx + 1).padStart(2, '0')}`,
         title: i.title,
         statement: i.statement,
+        type: i.type,
         evidenceQuote: i.evidenceQuote || '',
         verified: true,
+        origin: 'client' as const,
       }));
 
     const unclearWording = analysis.items
@@ -2771,6 +2926,7 @@ apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
         code: `UNC-${String(idx + 1).padStart(2, '0')}`,
         title: i.title,
         statement: i.statement,
+        type: i.type,
         evidenceQuote: i.evidenceQuote || '',
         reason: i.reason,
       }));
@@ -2784,7 +2940,17 @@ apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
         reason: i.reason,
       }));
 
-    // Add domain-specific helpful missing decisions for admin/timeline/hosting when absent
+    const proposedInsights = analysis.items
+      .filter((i) => i.classification === 'ai_insight')
+      .map((i, idx) => ({
+        id: `ins-${Date.now()}-${idx}`,
+        code: `INS-${String(idx + 1).padStart(2, '0')}`,
+        title: i.title,
+        statement: i.statement,
+        reason: i.reason,
+      }));
+
+    // Add domain-specific helpful missing decisions for admin/timeline when absent
     const lower = rawText.toLowerCase();
     if (/\badmin(\s+panel|\s+dashboard)?\b/.test(lower) && !missingDecisions.some((m) => /admin/i.test(m.title))) {
       missingDecisions.push({
@@ -2803,32 +2969,67 @@ apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
       });
     }
 
-    const clarificationQuestions = analysis.questions.map((q, idx) => ({
-      id: `q-${Date.now()}-${idx}`,
-      code: `Q-${String(idx + 1).padStart(2, '0')}`,
-      question: q.question,
-      priority: q.priority,
-      whyItMatters: q.whyItMatters,
+    // Run deterministic contradiction & duplicate checks across client-extracted items
+    const checkableItems = [
+      ...confirmedRequirements.map((r) => ({ id: r.code, title: r.title, statement: r.statement, reviewState: 'accepted' })),
+      ...unclearWording.map((u) => ({ id: u.code, title: u.title, statement: u.statement, reviewState: 'pending' })),
+    ];
+    const contradictions = findContradictionPairs(checkableItems).map((c, idx) => ({
+      id: `con-${Date.now()}-${idx}`,
+      itemACode: c.itemAId,
+      itemBCode: c.itemBId,
+      reason: c.reason,
+    }));
+    const duplicates = findDuplicatePairs(checkableItems).map((d, idx) => ({
+      id: `dup-${Date.now()}-${idx}`,
+      itemACode: d.itemAId,
+      itemBCode: d.itemBId,
+      similarity: d.similarity,
     }));
 
-    if (/\badmin(\s+panel|\s+dashboard)?\b/.test(lower) && !clarificationQuestions.some((q) => /admin/i.test(q.question))) {
-      clarificationQuestions.push({
-        id: `q-${Date.now()}-adm`,
-        code: `Q-${String(clarificationQuestions.length + 1).padStart(2, '0')}`,
-        question: 'Which exact features must the admin panel include (e.g., products, inventory, orders, coupons, staff roles)?',
+    // Deduplicate clarification questions
+    const seenQuestions = new Set<string>();
+    const rawQuestions = [
+      ...analysis.questions,
+      ...(/\badmin(\s+panel|\s+dashboard)?\b/.test(lower) && !analysis.questions.some((q) => /admin/i.test(q.question))
+        ? [
+            {
+              question: 'Which exact features must the admin panel include (e.g., products, inventory, orders, coupons, staff roles)?',
+              priority: 'blocking',
+              whyItMatters: '"Manage everything" is the biggest source of scope creep in admin builds.',
+            },
+          ]
+        : []),
+      ...(/\b(as soon as possible|asap|urgent|soon)\b/.test(lower) && !analysis.questions.some((q) => /date|launch/i.test(q.question))
+        ? [
+            {
+              question: 'What exact calendar launch date are you targeting, and which features are mandatory for launch day?',
+              priority: 'blocking',
+              whyItMatters: 'Needed to plan milestones realistically and avoid missed expectations.',
+            },
+          ]
+        : []),
+      ...contradictions.map((c) => ({
+        question: `We detected a possible conflict between ${c.itemACode} and ${c.itemBCode}: ${c.reason} Which should take priority?`,
         priority: 'blocking',
-        whyItMatters: '"Manage everything" is the biggest source of scope creep in e-commerce builds.',
-      });
-    }
-    if (/\b(as soon as possible|asap|urgent|soon)\b/.test(lower) && !clarificationQuestions.some((q) => /date|launch/i.test(q.question))) {
-      clarificationQuestions.push({
-        id: `q-${Date.now()}-tl`,
-        code: `Q-${String(clarificationQuestions.length + 1).padStart(2, '0')}`,
-        question: 'What exact calendar launch date are you targeting, and which features are mandatory for launch day?',
-        priority: 'blocking',
-        whyItMatters: 'Needed to plan milestones realistically and avoid missed expectations.',
-      });
-    }
+        whyItMatters: 'Unresolved contradictions block scope approval and accurate implementation.',
+      })),
+    ];
+
+    const clarificationQuestions = rawQuestions
+      .filter((q) => {
+        const key = q.question.trim().toLowerCase();
+        if (!key || seenQuestions.has(key)) return false;
+        seenQuestions.add(key);
+        return true;
+      })
+      .map((q, idx) => ({
+        id: `q-${Date.now()}-${idx}`,
+        code: `Q-${String(idx + 1).padStart(2, '0')}`,
+        question: q.question,
+        priority: q.priority,
+        whyItMatters: q.whyItMatters,
+      }));
 
     // Deliverables derived strictly from confirmed requirements
     const deliverables = confirmedRequirements.map((r, idx) => ({
@@ -2859,19 +3060,35 @@ apiRouter.post('/brief/analyze', async (req: Request, res: Response) => {
         : []),
     ];
 
-    const overview = `Draft scoping brief generated from the submitted client request (${detectedDomains.join(', ')}). Found ${confirmedRequirements.length} confirmed requirement(s), ${unclearWording.length} unclear statement(s), and ${missingDecisions.length} missing decision(s).`;
+    const exclusions = [
+      {
+        id: `exc-${Date.now()}-1`,
+        text: 'Draft exclusion (confirm): Third-party licensing, cloud hosting, and payment gateway transaction fees.',
+      },
+      {
+        id: `exc-${Date.now()}-2`,
+        text: 'Draft exclusion (confirm): Features not explicitly listed in Confirmed Requirements or approved change requests.',
+      },
+    ];
+
+    const overview = `Draft scoping brief generated from the submitted client request (${detectedDomains.join(', ')}). Found ${confirmedRequirements.length} confirmed requirement(s), ${unclearWording.length} unclear statement(s), ${missingDecisions.length} missing decision(s), and ${proposedInsights.length} proposed AI insight(s)${contradictions.length ? ` — plus ${contradictions.length} potential contradiction(s) to resolve` : ''}.`;
 
     res.json({
       projectName,
       detectedDomains,
+      facets,
       originalRequest: rawText,
       overview,
       confirmedRequirements,
       unclearWording,
       missingDecisions,
+      proposedInsights,
+      contradictions,
+      duplicates,
       deliverables,
       clarificationQuestions,
       assumptions,
+      exclusions,
       mode: analysis.mode,
       honestNotice: analysis.honestNotice,
       injectionWarnings: analysis.injectionWarnings,
@@ -2904,9 +3121,9 @@ apiRouter.get('/brief/saved', (_req: Request, res: Response) => {
 
 apiRouter.put('/brief/saved', (req: Request, res: Response) => {
   ensureSavedBriefsTable();
-  const brief = req.body?.brief;
-  if (!brief || typeof brief !== 'object') {
-    res.status(400).json({ code: 'INVALID_BRIEF', message: 'Missing brief payload.', retryable: false });
+  const check = validateBriefPayload(req.body?.brief);
+  if (!check.ok) {
+    res.status(400).json({ code: 'INVALID_BRIEF', message: check.message, retryable: false });
     return;
   }
   const ts = nowIso();
@@ -2914,7 +3131,7 @@ apiRouter.put('/brief/saved', (req: Request, res: Response) => {
     INSERT INTO round2_briefs (id, payload_json, updated_at)
     VALUES ('latest', ?, ?)
     ON CONFLICT(id) DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at
-  `).run(JSON.stringify(brief), ts);
+  `).run(JSON.stringify(check.value), ts);
   res.json({ ok: true, updatedAt: ts });
 });
 

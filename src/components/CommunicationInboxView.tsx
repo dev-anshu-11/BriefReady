@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AtSign,
@@ -48,6 +48,29 @@ export function CommunicationInboxView() {
   const [filter, setFilter] = useState<FilterTab>('all');
   const [commsMode, setCommsMode] = useState<'incoming' | 'outgoing'>('incoming');
   const [searchQuery, setSearchQuery] = useState('');
+  const [extensionImports, setExtensionImports] = useState<
+    Array<{
+      id: string;
+      provider: string;
+      sender: string;
+      subject: string;
+      body: string;
+      projectName: string;
+      receivedAt: string;
+      signalsCount: number;
+    }>
+  >([]);
+
+  useEffect(() => {
+    fetch('/api/extension/imports')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.imports)) setExtensionImports(data.imports);
+      })
+      .catch(() => {
+        // ignore offline
+      });
+  }, []);
   const [selectedProjects, setSelectedProjects] = useState<Record<string, string>>({});
   const [activeReviewItemId, setActiveReviewItemId] = useState<string | null>(null);
   const [selectedSignals, setSelectedSignals] = useState<Record<string, boolean>>({});
@@ -225,6 +248,39 @@ export function CommunicationInboxView() {
         <AiCommsComposer />
       ) : (
         <>
+      {extensionImports.length > 0 && (
+        <section className="rounded-xl studio-card p-4 space-y-2.5 border-l-4 border-l-primary">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[14px] font-semibold text-on-surface flex items-center gap-2">
+              <Puzzle className="w-4 h-4 text-primary" />
+              Captured from Chrome Extension ({extensionImports.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => setActiveView('brief_analyzer')}
+              className="text-[12px] font-medium text-primary hover:underline"
+            >
+              Open Brief Analyzer →
+            </button>
+          </div>
+          <div className="divide-y divide-outline">
+            {extensionImports.map((imp) => (
+              <div key={imp.id} className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-[13px]">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-on-surface">{imp.subject}</div>
+                  <div className="text-[12px] text-on-surface-secondary">
+                    From: {imp.sender} · Project: {imp.projectName} · {imp.signalsCount} signal(s) extracted
+                  </div>
+                  <p className="text-[12px] text-on-surface-muted line-clamp-2 mt-0.5">{imp.body}</p>
+                </div>
+                <span className="text-[11px] font-mono text-on-surface-muted shrink-0">
+                  {imp.provider.toUpperCase()}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {/* Connected Channels */}
       <section aria-label="Connected intake channels" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {state.channels.map((ch) => {

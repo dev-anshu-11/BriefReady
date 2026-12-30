@@ -1,23 +1,97 @@
-const connBadge = document.getElementById('connBadge');
-const captureBtn = document.getElementById('captureBtn');
+const statePill = document.getElementById('statePill');
 const connectBtn = document.getElementById('connectBtn');
+const captureBtn = document.getElementById('captureBtn');
 const optionsBtn = document.getElementById('optionsBtn');
 const projectSelect = document.getElementById('projectSelect');
 const senderEl = document.getElementById('sender');
 const subjectEl = document.getElementById('subject');
 const bodyEl = document.getElementById('body');
-const noteEl = document.getElementById('note');
 const importBtn = document.getElementById('importBtn');
 const openAppBtn = document.getElementById('openAppBtn');
 const statusMsg = document.getElementById('statusMsg');
 
 let baseUrl = 'http://localhost:3000';
 let authToken = null;
-let capturedMeta = { provider: 'manual', providerMessageId: '', threadId: '', receivedAt: '' };
+let capturedMeta = {
+  provider: 'gmail',
+  providerMessageId: '',
+  threadId: '',
+  recipient: '',
+  receivedAt: '',
+};
 
-function showStatus(text, isError = false) {
+function setState(label, tone = '') {
+  statePill.textContent = label;
+  statePill.className = `state-pill ${tone}`.trim();
+}
+
+function showMsg(text, isError = false) {
   statusMsg.textContent = text;
-  statusMsg.className = `status show ${isError ? 'err' : 'ok'}`;
+  statusMsg.className = `msg show ${isError ? 'err' : 'ok'}`;
+}
+
+async function loadProjects() {
+  if (!authToken) return false;
+  const res = await fetch(`${baseUrl}/api/projects`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  if (res.status === 401) {
+    authToken = null;
+    await chrome.storage.local.remove(['briefreadyToken']);
+    setState('Authentication required — click Connect BriefReady', 'warn');
+    return false;
+  }
+  if (!res.ok) return false;
+  const data = await res.json();
+  projectSelect.innerHTML = '<option value="">Unassigned Communications</option>';
+  for (const p of data.projects || []) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.name;
+    projectSelect.appendChild(opt);
+  }
+  return true;
+}
+
+async function detectGmailEmail() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id || !tab.url) {
+      setState('Not on Gmail — manual paste available', 'warn');
+      return;
+    }
+    if (!tab.url.includes('mail.google.com')) {
+      setState('Not on Gmail — manual paste available', 'warn');
+      return;
+    }
+
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['content/extractor.js'],
+    });
+    const payload = results?.[0]?.result;
+    if (!payload?.ok) {
+      setState(payload?.state === 'no_email_open' ? 'No email open in Gmail' : 'Not on Gmail', 'warn');
+      if (payload?.reason) showMsg(payload.reason, true);
+      return;
+    }
+
+    senderEl.value = payload.sender || '';
+    subjectEl.value = payload.subject || '';
+    bodyEl.value = payload.body || '';
+    capturedMeta = {
+      provider: 'gmail',
+      providerMessageId: payload.providerMessageId,
+      threadId: payload.threadId || '',
+      recipient: payload.recipient || '',
+      receivedAt: payload.receivedAt || new Date().toISOString(),
+    };
+    setState('Preview ready — select project & import', 'ok');
+    statusMsg.className = 'msg';
+  } catch (err) {
+    setState('Could not inspect active tab', 'err');
+    showMsg(err?.message || 'Retry on an open Gmail email or paste manually.', true);
+  }
 }
 
 async function init() {
@@ -26,35 +100,22 @@ async function init() {
   authToken = stored?.briefreadyToken || null;
 
   try {
-    const hRes = await fetch(`${baseUrl}/api/health`);
-    if (hRes.ok) {
-      connBadge.textContent = authToken ? 'Connected to BriefReady' : 'Server online · Click Connect';
-      connBadge.className = authToken ? 'badge ok' : 'badge';
-      if (authToken) await loadProjects();
-    } else {
-      connBadge.textContent = 'BriefReady server unreachable';
-    }
+    const h = await fetch(`${baseUrl}/api/health`);
+    if (!h.ok) throw new Error('Server unreachable');
   } catch {
-    connBadge.textContent = 'BriefReady offline (start localhost:3000)';
+    setState('Import failed — BriefReady server offline', 'err');
+    showMsg(`Start BriefReady at ${baseUrl} (or change URL in Settings).`, true);
+    return;
   }
-}
 
-async function loadProjects() {
-  try {
-    const res = await fetch(`${baseUrl}/api/projects`, {
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    projectSelect.innerHTML = '<option value="">Unassigned Communications (review later)</option>';
-    for (const p of data.projects || []) {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.name;
-      projectSelect.appendChild(opt);
+  if (authToken) {
+    const ok = await loadProjects();
+    if (ok) {
+      setState('Connected to BriefReady', 'ok');
+      await detectGmailEmail();
     }
-  } catch {
-    // ignore
+  } else {
+    setState('Authentication required — click Connect', 'warn');
   }
 }
 
@@ -62,16 +123,17 @@ connectBtn.addEventListener('click', async () => {
   connectBtn.disabled = true;
   try {
     const res = await fetch(`${baseUrl}/api/demo/session`, { method: 'POST' });
-    if (!res.ok) throw new Error('Could not connect to BriefReady demo session.');
+    if (!res.ok) throw new Error('Could not authenticate with BriefReady.');
     const data = await res.json();
     authToken = data.token;
     await chrome.storage.local.set({ briefreadyToken: authToken, briefreadyBaseUrl: baseUrl });
-    connBadge.textContent = 'Connected (Demo Sandbox)';
-    connBadge.className = 'badge ok';
     await loadProjects();
-    showStatus('Connected to BriefReady.');
+    setState('Connected — ready to capture', 'ok');
+    showMsg('Connected to BriefReady workspace.');
+    await detectGmailEmail();
   } catch (err) {
-    showStatus(err.message || 'Connection failed.', true);
+    setState('Authentication failed', 'err');
+    showMsg(err?.message || 'Could not reach BriefReady server.', true);
   } finally {
     connectBtn.disabled = false;
   }
@@ -79,88 +141,75 @@ connectBtn.addEventListener('click', async () => {
 
 captureBtn.addEventListener('click', async () => {
   captureBtn.disabled = true;
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) throw new Error('No active browser tab.');
-    const results = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ['content/extractor.js'],
-    }).catch(() => null);
-
-    const payload = results?.[0]?.result;
-    if (!payload) {
-      showStatus('Automatic capture requires Gmail/Outlook tab access — you can paste email text below.', true);
-      return;
-    }
-    if (!payload.detected) {
-      showStatus(payload.reason || 'No open email detected. Paste email text manually below.', true);
-      return;
-    }
-    senderEl.value = payload.sender || '';
-    subjectEl.value = payload.subject || '';
-    bodyEl.value = payload.body || '';
-    capturedMeta = {
-      provider: payload.provider,
-      providerMessageId: payload.providerMessageId,
-      threadId: payload.threadId || '',
-      receivedAt: payload.receivedAt || new Date().toISOString(),
-    };
-    showStatus(`Captured email from ${payload.provider.toUpperCase()}. Review before importing.`);
-  } catch (err) {
-    showStatus(err.message || 'Could not capture active tab.', true);
-  } finally {
-    captureBtn.disabled = false;
-  }
+  await detectGmailEmail();
+  captureBtn.disabled = false;
 });
 
 importBtn.addEventListener('click', async () => {
-  const body = bodyEl.value.trim();
-  if (!body) {
-    showStatus('Capture or paste an email body before importing.', true);
+  if (!authToken) {
+    setState('Authentication required', 'warn');
+    showMsg('Click Connect BriefReady before importing.', true);
     return;
   }
+  const body = bodyEl.value.trim();
+  if (!body) {
+    showMsg('Open a Gmail message or paste email text before importing.', true);
+    return;
+  }
+
   importBtn.disabled = true;
+  setState('Importing to BriefReady…', 'warn');
   try {
     const selectedOpt = projectSelect.options[projectSelect.selectedIndex];
     const res = await fetch(`${baseUrl}/api/extension/import`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        Authorization: `Bearer ${authToken}`,
       },
       body: JSON.stringify({
-        provider: capturedMeta.provider || 'manual',
-        providerMessageId: capturedMeta.providerMessageId || `ext-${Date.now()}`,
+        provider: capturedMeta.provider || 'gmail',
+        providerMessageId: capturedMeta.providerMessageId || `gmail-manual-${Date.now()}`,
         threadId: capturedMeta.threadId || '',
         sender: senderEl.value.trim() || 'Unknown Sender',
+        recipient: capturedMeta.recipient || '',
         subject: subjectEl.value.trim() || 'Captured Client Email',
         body,
         receivedAt: capturedMeta.receivedAt || new Date().toISOString(),
         projectId: projectSelect.value || null,
         projectName: projectSelect.value ? selectedOpt?.textContent || '' : 'Unassigned Communications',
-        note: noteEl.value.trim(),
       }),
     });
     const data = await res.json();
+    if (res.status === 401) {
+      authToken = null;
+      await chrome.storage.local.remove(['briefreadyToken']);
+      setState('Authentication required', 'warn');
+      showMsg('Session expired. Click Connect BriefReady again.', true);
+      return;
+    }
     if (res.status === 409) {
-      showStatus('This email was already imported (duplicate prevented).', true);
+      setState('Duplicate prevented', 'warn');
+      showMsg('This email was already imported into BriefReady.', true);
       return;
     }
     if (!res.ok) throw new Error(data.message || data.error || `Import failed (${res.status})`);
 
-    showStatus('Email successfully added to BriefReady.');
+    setState('Successfully imported', 'ok');
+    showMsg(`Email successfully added to BriefReady (${data.signalsCount || 0} signal(s) extracted, mode: ${data.mode}).`);
     openAppBtn.style.display = 'block';
     chrome.runtime.sendMessage({
       type: 'BRIEFREADY_NOTIFY',
       title: 'Email Imported to BriefReady',
-      body: `${subjectEl.value.trim() || 'Client Email'} added for Review Mode (${data.signalsCount || 0} signal(s)).`,
+      body: `${subjectEl.value.trim() || 'Client Email'} added to Communication Center.`,
       badgeCount: data.unreadCount,
     });
     bodyEl.value = '';
     subjectEl.value = '';
-    noteEl.value = '';
+    capturedMeta.providerMessageId = '';
   } catch (err) {
-    showStatus(err.message || 'Import failed.', true);
+    setState('Import failed', 'err');
+    showMsg(err?.message || 'Unable to import email.', true);
   } finally {
     importBtn.disabled = false;
   }

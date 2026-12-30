@@ -81,6 +81,13 @@ interface AppContextValue {
   toggleClientApproval: (projectId: string) => void;
   updateRequirementStatus: (projectId: string, reqId: string, status: Requirement['status']) => void;
   addProject: (name: string, client: string, owner: string, dueDate: string) => void;
+  pushBriefToWorkspace: (payload: {
+    projectName: string;
+    confirmedRequirements: Array<{ code: string; title: string; statement: string; evidenceQuote?: string }>;
+    unclearWording: Array<{ code: string; title: string; statement: string; evidenceQuote?: string }>;
+    missingDecisions: Array<{ code: string; title: string; reason: string }>;
+    clarificationQuestions: Array<{ code: string; question: string; priority: string; whyItMatters: string }>;
+  }) => string;
   updateAccountProfile: (name: string, email: string, workspaceName: string) => void;
   toggleReviewMode: () => void;
   resetWorkspaceData: () => void;
@@ -119,15 +126,29 @@ function loadInitialState(): AppState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AppState>;
       if (parsed && Array.isArray(parsed.projects) && Array.isArray(parsed.inbox)) {
+        const migratedUserName = parsed.userName === 'Alex Lin' ? seed.userName : parsed.userName;
+        const migratedInitials = parsed.userName === 'Alex Lin' ? seed.userInitials : parsed.userInitials;
+        const migratedEmail = parsed.userEmail === 'alex@northstar.dev' ? seed.userEmail : parsed.userEmail;
         return {
           ...seed,
           ...parsed,
+          userName: migratedUserName ?? seed.userName,
+          userInitials: migratedInitials ?? seed.userInitials,
+          userEmail: migratedEmail ?? seed.userEmail,
+          projects: parsed.projects.map((p) =>
+            p.owner === 'Alex Lin' ? { ...p, owner: seed.userName } : p
+          ),
+          inbox: parsed.inbox.map((i) =>
+            i.sender === 'Alex Lin (Extension)'
+              ? { ...i, sender: `${seed.userName} (Extension)` }
+              : i
+          ),
           ledgerTransactions: Array.isArray(parsed.ledgerTransactions)
             ? parsed.ledgerTransactions
             : seed.ledgerTransactions,
-          transactions: Array.isArray(parsed.transactions)
-            ? parsed.transactions
-            : seed.transactions,
+          transactions: (Array.isArray(parsed.transactions) ? parsed.transactions : seed.transactions).map((t) =>
+            t.actor === 'Alex Lin' ? { ...t, actor: seed.userName } : t
+          ),
           clarifications: Array.isArray(parsed.clarifications)
             ? parsed.clarifications
             : seed.clarifications,
@@ -915,6 +936,113 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [showToast]
   );
 
+  const pushBriefToWorkspace = useCallback(
+    (payload: {
+      projectName: string;
+      confirmedRequirements: Array<{ code: string; title: string; statement: string; evidenceQuote?: string }>;
+      unclearWording: Array<{ code: string; title: string; statement: string; evidenceQuote?: string }>;
+      missingDecisions: Array<{ code: string; title: string; reason: string }>;
+      clarificationQuestions: Array<{ code: string; question: string; priority: string; whyItMatters: string }>;
+    }): string => {
+      const id = uid('proj');
+      const nowLabel = formatNowTime();
+      const projectName = payload.projectName.trim() || 'Analyzed Client Brief';
+
+      const reqs: Requirement[] = [
+        ...payload.confirmedRequirements.map((r) => ({
+          id: uid('req'),
+          code: r.code,
+          title: r.title,
+          detail: r.statement,
+          status: 'confirmed' as const,
+          source: r.evidenceQuote ? `Quote: "${r.evidenceQuote}"` : 'Brief Analyzer',
+          hoursMin: 4,
+          hoursMax: 12,
+          complexity: 'Medium' as const,
+          updatedAt: nowLabel,
+        })),
+        ...payload.unclearWording.map((u) => ({
+          id: uid('req'),
+          code: u.code,
+          title: u.title,
+          detail: u.statement,
+          status: 'unclear' as const,
+          source: u.evidenceQuote ? `Quote: "${u.evidenceQuote}"` : 'Brief Analyzer',
+          hoursMin: 2,
+          hoursMax: 8,
+          complexity: 'Medium' as const,
+          updatedAt: nowLabel,
+        })),
+        ...payload.missingDecisions.map((m) => ({
+          id: uid('req'),
+          code: m.code,
+          title: m.title,
+          detail: m.reason,
+          status: 'missing' as const,
+          source: 'Brief Analyzer (Missing Decision)',
+          hoursMin: 0,
+          hoursMax: 0,
+          complexity: 'Low' as const,
+          updatedAt: nowLabel,
+        })),
+      ];
+
+      const newClarifications: Clarification[] = payload.clarificationQuestions.map((q) => ({
+        id: uid('clr'),
+        code: q.code,
+        reqCode: 'BRIEF',
+        projectId: id,
+        question: q.question,
+        status: q.priority === 'blocking' ? ('blocking' as const) : ('sent' as const),
+        recipient: 'Client Contact (to assign)',
+        createdAt: nowLabel,
+      }));
+
+      setState((prev) => {
+        const nextClarifications = [...newClarifications, ...prev.clarifications];
+        const newProj: AppState['projects'][number] = {
+          id,
+          name: projectName,
+          client: 'Draft Client Brief',
+          owner: prev.userName,
+          baselineVersion: 'v0.1',
+          lifecycleStage: 2,
+          readiness: 50,
+          dueDate: 'TBD',
+          clientApproved: false,
+          requirements: reqs,
+          effortItems: [
+            { id: uid('eff'), workstream: 'Brief Scoping & Clarifications', hoursMin: 8, hoursMax: 16, complexity: 'Medium' },
+          ],
+          compatibilityChecks: [],
+        };
+        newProj.readiness = recalcProjectReadiness(newProj, nextClarifications);
+
+        return {
+          ...prev,
+          activeProjectId: id,
+          projects: [newProj, ...prev.projects],
+          clarifications: nextClarifications,
+          transactions: [
+            {
+              id: uid('txn'),
+              timestamp: nowLabel,
+              actor: prev.userName,
+              category: 'project',
+              action: 'Brief Pushed to Workspace',
+              detail: `Created "${projectName}" with ${reqs.length} item(s) and ${newClarifications.length} question(s) from Brief Analyzer.`,
+            },
+            ...prev.transactions,
+          ],
+        };
+      });
+
+      showToast(`Sent "${projectName}" to Sample Workspace (${reqs.length} items, ${newClarifications.length} questions).`, 'confirmed');
+      return id;
+    },
+    [showToast]
+  );
+
   const updateAccountProfile = useCallback(
     (name: string, email: string, workspaceName: string) => {
       const initials = name
@@ -922,7 +1050,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .filter(Boolean)
         .slice(0, 2)
         .map((p) => p[0]?.toUpperCase() ?? '')
-        .join('') || 'AL';
+        .join('') || 'AM';
       setState((prev) => ({
         ...prev,
         userName: name,
@@ -1100,6 +1228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toggleClientApproval,
     updateRequirementStatus,
     addProject,
+    pushBriefToWorkspace,
     updateAccountProfile,
     toggleReviewMode,
     resetWorkspaceData,

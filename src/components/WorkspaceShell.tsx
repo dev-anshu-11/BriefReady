@@ -61,13 +61,54 @@ export function WorkspaceShell({
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState(true);
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: string;
+      category: string;
+      title: string;
+      body: string;
+      targetView: ActiveView;
+      isRead: boolean;
+      createdAt: string;
+    }>
+  >([]);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    workspace: true,
-    intel: true,
-    communication: true,
-    system: true,
+    core: true,
+    demo: activeView !== 'brief_analyzer',
   });
+
+  useEffect(() => {
+    if (activeView !== 'brief_analyzer') {
+      setOpenGroups((prev) => (prev.demo ? prev : { ...prev, demo: true }));
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/notifications')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!mounted || !Array.isArray(data?.notifications)) return;
+        setNotifications(data.notifications);
+      })
+      .catch(() => {
+        // Offline / serverless fallback: keep list empty cleanly
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [notificationsOpen]);
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const markAllNotificationsRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    try {
+      await fetch('/api/notifications/read-all', { method: 'POST' });
+    } catch {
+      // ignore offline
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,14 +180,14 @@ export function WorkspaceShell({
         <div className="flex flex-col items-center gap-2 w-full px-1.5">
           <button
             type="button"
-            onClick={() => navigate('overview')}
-            title="BriefReady — Overview"
+            onClick={() => navigate('brief_analyzer')}
+            title="BriefReady — Brief Analyzer"
             className="h-9 w-9 rounded-lg overflow-hidden flex items-center justify-center shrink-0 hover:opacity-95 transition-opacity bg-surface border border-outline"
           >
             <img src={briefReadyLogo} alt="BriefReady logo" className="h-full w-full object-contain" />
           </button>
           <div className="w-6 border-t border-outline my-1" />
-          <button type="button" onClick={() => navigate('brief_analyzer')} title="Start New Analysis (Brief Analyzer)" className={railBtnClass('brief_analyzer')}>
+          <button type="button" data-tour="nav-brief-analyzer" onClick={() => navigate('brief_analyzer')} title="Start New Analysis (Brief Analyzer)" className={railBtnClass('brief_analyzer')}>
             {renderRailActive('brief_analyzer')}
             <Sparkles className="w-[19px] h-[19px] relative z-10" />
           </button>
@@ -231,7 +272,7 @@ export function WorkspaceShell({
         <div className="p-3.5 border-b border-outline flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => navigate('overview')}
+            onClick={() => navigate('brief_analyzer')}
             className="flex items-center gap-2.5 min-w-0 text-left group"
           >
             <div className="h-9 w-9 rounded-lg overflow-hidden flex items-center justify-center shrink-0 bg-surface border border-outline group-hover:scale-[1.03] transition-transform">
@@ -270,26 +311,47 @@ export function WorkspaceShell({
         </div>
 
         <nav aria-label="Main navigation" className="px-2.5 py-3 flex-1 flex flex-col gap-3 overflow-y-auto">
-          {/* Workspace */}
-          <div className="flex flex-col gap-0.5">
+          {/* Core Workflow (Always visible) */}
+          <div className="flex flex-col gap-1">
+            <div className="px-2.5 py-1 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">Core Workflow</span>
+            </div>
             <button
               type="button"
-              onClick={() => toggleGroup('workspace')}
-              aria-expanded={openGroups.workspace}
-              className="flex items-center justify-between px-2.5 py-1 text-left text-on-surface-secondary hover:text-on-surface"
+              data-tour="nav-brief-analyzer"
+              aria-current={activeView === 'brief_analyzer' ? 'page' : undefined}
+              onClick={() => navigate('brief_analyzer')}
+              className={navBtnClass('brief_analyzer')}
             >
-              <span className="text-[11px] font-medium uppercase tracking-wider">Workspace</span>
-              {openGroups.workspace ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+              {renderNavActive('brief_analyzer')}
+              <span className="relative z-10 flex items-center gap-2 text-[13px] whitespace-nowrap">
+                <Sparkles className="w-[16px] h-[16px] shrink-0" />
+                <span>Brief Analyzer</span>
+              </span>
             </button>
-            {openGroups.workspace && (
-              <div className="flex flex-col gap-0.5">
-                <button type="button" aria-current={activeView === 'brief_analyzer' ? 'page' : undefined} onClick={() => navigate('brief_analyzer')} className={navBtnClass('brief_analyzer')}>
-                  {renderNavActive('brief_analyzer')}
-                  <span className="relative z-10 flex items-center gap-2 text-[13px] whitespace-nowrap">
-                    <Sparkles className="w-[16px] h-[16px] shrink-0" />
-                    <span>Brief Analyzer</span>
-                  </span>
-                </button>
+            <p className="px-2.5 pt-0.5 text-[11px] text-on-surface-muted leading-snug">
+              1. Paste request · 2. Edit brief · 3. Copy
+            </p>
+          </div>
+
+          {/* Sample Workspace Preview (Collapsed by default for judge clarity) */}
+          <div className="pt-2 border-t border-outline flex flex-col gap-0.5">
+            <button
+              type="button"
+              onClick={() => toggleGroup('demo')}
+              aria-expanded={openGroups.demo}
+              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded text-left text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors"
+            >
+              <span className="min-w-0">
+                <span className="block text-[11px] font-medium uppercase tracking-wider">Sample Workspace</span>
+                <span className="block text-[10px] text-on-surface-muted normal-case tracking-normal">
+                  Multi-project demo preview ({state.projects.length})
+                </span>
+              </span>
+              {openGroups.demo ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
+            </button>
+            {openGroups.demo && (
+              <div className="flex flex-col gap-0.5 pt-1">
                 <button type="button" data-tour="nav-overview" aria-current={activeView === 'overview' ? 'page' : undefined} onClick={() => navigate('overview')} className={navBtnClass('overview')}>
                   {renderNavActive('overview')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] whitespace-nowrap">
@@ -305,55 +367,21 @@ export function WorkspaceShell({
                   </span>
                   <span className="relative z-10 text-[12px] tabular-nums opacity-80">{state.projects.length}</span>
                 </button>
-              </div>
-            )}
-          </div>
-
-          {/* Project Intel */}
-          <div className="pt-2 border-t border-outline flex flex-col gap-0.5">
-            <button
-              type="button"
-              onClick={() => toggleGroup('intel')}
-              aria-expanded={openGroups.intel}
-              className="flex items-center justify-between px-2.5 py-1 text-left text-on-surface-secondary hover:text-on-surface"
-            >
-              <span className="text-[11px] font-medium uppercase tracking-wider">Project Intel</span>
-              {openGroups.intel ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
-            {openGroups.intel && (
-              <div className="flex flex-col gap-0.5">
-                <button type="button" data-tour="nav-dependencies" onClick={() => navigate('dependencies')} className={navBtnClass('dependencies')}>
+                <button type="button" data-tour="nav-dependencies" aria-current={activeView === 'dependencies' ? 'page' : undefined} onClick={() => navigate('dependencies')} className={navBtnClass('dependencies')}>
                   {renderNavActive('dependencies')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <Network className="w-[16px] h-[16px] shrink-0" />
                     <span className="truncate">Dependencies &amp; Impact</span>
                   </span>
                 </button>
-                <button type="button" data-tour="nav-traceability" onClick={() => navigate('traceability')} className={navBtnClass('traceability')}>
+                <button type="button" data-tour="nav-traceability" aria-current={activeView === 'traceability' ? 'page' : undefined} onClick={() => navigate('traceability')} className={navBtnClass('traceability')}>
                   {renderNavActive('traceability')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <GitBranch className="w-[16px] h-[16px] shrink-0" />
                     <span className="truncate">Traceability Matrix</span>
                   </span>
                 </button>
-              </div>
-            )}
-          </div>
-
-          {/* Communication */}
-          <div className="pt-2 border-t border-outline flex flex-col gap-0.5">
-            <button
-              type="button"
-              onClick={() => toggleGroup('communication')}
-              aria-expanded={openGroups.communication}
-              className="flex items-center justify-between px-2.5 py-1 text-left text-on-surface-secondary hover:text-on-surface"
-            >
-              <span className="text-[11px] font-medium uppercase tracking-wider">Communication</span>
-              {openGroups.communication ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
-            {openGroups.communication && (
-              <div className="flex flex-col gap-0.5">
-                <button type="button" data-tour="nav-inbox" onClick={() => navigate('inbox')} className={navBtnClass('inbox')}>
+                <button type="button" data-tour="nav-inbox" aria-current={activeView === 'inbox' ? 'page' : undefined} onClick={() => navigate('inbox')} className={navBtnClass('inbox')}>
                   {renderNavActive('inbox')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <Inbox className="w-[16px] h-[16px] shrink-0" />
@@ -361,7 +389,7 @@ export function WorkspaceShell({
                   </span>
                   <span className="relative z-10 text-[12px] tabular-nums shrink-0">{pendingInboxCount}</span>
                 </button>
-                <button type="button" data-tour="nav-clarifications" onClick={() => navigate('clarifications')} className={navBtnClass('clarifications')}>
+                <button type="button" data-tour="nav-clarifications" aria-current={activeView === 'clarifications' ? 'page' : undefined} onClick={() => navigate('clarifications')} className={navBtnClass('clarifications')}>
                   {renderNavActive('clarifications')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <HelpCircle className="w-[16px] h-[16px] shrink-0" />
@@ -369,31 +397,14 @@ export function WorkspaceShell({
                   </span>
                   <span className="relative z-10 text-[12px] tabular-nums shrink-0">{openClrCount}</span>
                 </button>
-                <button type="button" data-tour="nav-portal" onClick={() => navigate('portal')} className={navBtnClass('portal')}>
+                <button type="button" data-tour="nav-portal" aria-current={activeView === 'portal' ? 'page' : undefined} onClick={() => navigate('portal')} className={navBtnClass('portal')}>
                   {renderNavActive('portal')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <Presentation className="w-[16px] h-[16px] shrink-0" />
                     <span className="truncate">Client Review Portal</span>
                   </span>
                 </button>
-              </div>
-            )}
-          </div>
-
-          {/* System */}
-          <div className="pt-2 border-t border-outline flex flex-col gap-0.5">
-            <button
-              type="button"
-              onClick={() => toggleGroup('system')}
-              aria-expanded={openGroups.system}
-              className="flex items-center justify-between px-2.5 py-1 text-left text-on-surface-secondary hover:text-on-surface"
-            >
-              <span className="text-[11px] font-medium uppercase tracking-wider">System</span>
-              {openGroups.system ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
-            {openGroups.system && (
-              <div className="flex flex-col gap-0.5">
-                <button type="button" onClick={() => navigate('transactions')} className={navBtnClass('transactions')}>
+                <button type="button" aria-current={activeView === 'transactions' ? 'page' : undefined} onClick={() => navigate('transactions')} className={navBtnClass('transactions')}>
                   {renderNavActive('transactions')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <Receipt className="w-[16px] h-[16px] shrink-0" />
@@ -403,7 +414,7 @@ export function WorkspaceShell({
                     <span className="relative z-10 text-[12px] tabular-nums shrink-0">{pendingTxCount}</span>
                   )}
                 </button>
-                <button type="button" data-tour="nav-reports" onClick={() => navigate('reports')} className={navBtnClass('reports')}>
+                <button type="button" data-tour="nav-reports" aria-current={activeView === 'reports' ? 'page' : undefined} onClick={() => navigate('reports')} className={navBtnClass('reports')}>
                   {renderNavActive('reports')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <Share className="w-[16px] h-[16px] shrink-0" />
@@ -417,7 +428,7 @@ export function WorkspaceShell({
                     <span className="truncate">Integrations &amp; Alerts</span>
                   </span>
                 </button>
-                <button type="button" onClick={() => navigate('settings')} className={navBtnClass('settings')}>
+                <button type="button" aria-current={activeView === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')} className={navBtnClass('settings')}>
                   {renderNavActive('settings')}
                   <span className="relative z-10 flex items-center gap-2 text-[13px] min-w-0">
                     <Settings className="w-[16px] h-[16px] shrink-0" />
@@ -427,7 +438,6 @@ export function WorkspaceShell({
               </div>
             )}
           </div>
-
         </nav>
 
         <div className="p-3 border-t border-outline">
@@ -483,9 +493,26 @@ export function WorkspaceShell({
                 </button>
               </div>
               <div className="flex flex-col gap-1">
+                <div className="px-2.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
+                  Core Workflow
+                </div>
+                <button
+                  type="button"
+                  aria-current={activeView === 'brief_analyzer' ? 'page' : undefined}
+                  onClick={() => navigate('brief_analyzer')}
+                  className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${activeView === 'brief_analyzer'
+                    ? 'bg-primary-container text-on-primary-container font-medium'
+                    : 'text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface'
+                    }`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Brief Analyzer</span>
+                </button>
+                <div className="px-2.5 pt-3 pb-1 border-t border-outline mt-2 text-[11px] font-medium uppercase tracking-wider text-on-surface-muted">
+                  Sample Workspace (Demo Data)
+                </div>
                 {(
                   [
-                    ['brief_analyzer', 'Brief Analyzer', Sparkles],
                     ['overview', 'Overview', Home],
                     ['projects', 'All Projects', FolderOpen],
                     ['dependencies', 'Dependencies & Impact', Network],
@@ -575,7 +602,7 @@ export function WorkspaceShell({
               className="relative inline-flex h-8 w-8 items-center justify-center rounded border border-outline bg-surface text-on-surface-secondary hover:bg-surface-subtle hover:text-on-surface transition-colors shrink-0"
             >
               <Bell className="w-4 h-4" />
-              {unreadNotifications && (
+              {unreadCount > 0 && (
                 <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary" />
               )}
             </button>
@@ -653,6 +680,7 @@ export function WorkspaceShell({
                 </div>
                 {(
                   [
+                    { label: 'Brief Analyzer — Paste Client Request & Generate Brief', hint: 'Brief Analyzer', view: 'brief_analyzer' as const, Icon: Sparkles, color: 'text-primary' },
                     { label: 'Workspace Overview & AI Command Center', hint: 'Overview', view: 'overview' as const, Icon: Sparkles, color: 'text-primary' },
                     { label: 'FieldOps Dispatch Portal — Requirements', hint: 'Projects', view: 'projects' as const, Icon: FolderOpen, color: 'text-unclear' },
                     { label: `Resolve Blocking Clarifications (${openClrCount})`, hint: 'Clarifications', view: 'clarifications' as const, Icon: HelpCircle, color: 'text-destructive' },
@@ -662,6 +690,7 @@ export function WorkspaceShell({
                     { label: 'Requirement Traceability Matrix', hint: 'Traceability', view: 'traceability' as const, Icon: GitBranch, color: 'text-confirmed' },
                     { label: 'Client Review Portal Preview', hint: 'Portal', view: 'portal' as const, Icon: Presentation, color: 'text-primary' },
                     { label: 'Universal Import, Export & Lifecycle', hint: 'Reports', view: 'reports' as const, Icon: Share, color: 'text-on-surface-secondary' },
+                    { label: 'Integrations & Notifications Center', hint: 'Integrations', view: 'integrations' as const, Icon: PlugZap, color: 'text-primary' },
                   ]
                 )
                   .filter((cmd) => {
@@ -723,7 +752,7 @@ export function WorkspaceShell({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setUnreadNotifications(false)}
+                    onClick={markAllNotificationsRead}
                     className="text-[12px] font-medium text-primary hover:text-primary-hover whitespace-nowrap"
                   >
                     Mark all read
@@ -740,67 +769,40 @@ export function WorkspaceShell({
               </div>
 
               <div className="flex-1 overflow-y-auto divide-y divide-outline">
-                {[
-                  {
-                    tag: 'AI Analysis Complete',
-                    tagCls: 'text-primary',
-                    time: '2h ago',
-                    body: '5 vague terms flagged in FieldOps Dispatch Portal REV-02 email.',
-                    cta: 'Review Analysis',
-                    view: 'inbox' as const,
-                    unread: unreadNotifications,
-                  },
-                  {
-                    tag: 'Client Reply Logged',
-                    tagCls: 'text-confirmed',
-                    time: 'Yesterday',
-                    body: 'Ridgeway Logistics confirmed Q2 Peak Date (April 15) in CLR-104.',
-                    cta: 'Open Clarifications',
-                    view: 'clarifications' as const,
-                    unread: unreadNotifications,
-                  },
-                  {
-                    tag: 'Pending Change Order',
-                    tagCls: 'text-unclear',
-                    time: 'Today',
-                    body: 'TXN-204 for SMS ETA Alerts & QuickBooks sync (+$4,800) awaits sign-off.',
-                    cta: 'Open Transactions',
-                    view: 'transactions' as const,
-                    unread: false,
-                  },
-                  {
-                    tag: 'Scope Drift Alert',
-                    tagCls: 'text-destructive',
-                    time: '9d ago',
-                    body: 'Veloce Storefront Checkout has +2 unapproved endpoints after v1.4.',
-                    cta: 'Inspect Dependencies',
-                    view: 'dependencies' as const,
-                    unread: false,
-                  },
-                ].map((n) => (
-                  <div
-                    key={n.tag}
-                    className={`p-4 flex flex-col gap-1 transition-colors ${n.unread ? 'bg-primary-container/25' : ''
-                      }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className={`text-[12px] font-medium ${n.tagCls}`}>{n.tag}</span>
-                      <span className="text-[11px] text-on-surface-muted tabular-nums">{n.time}</span>
-                    </div>
-                    <p className="text-[13px] text-on-surface leading-snug">{n.body}</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigate(n.view);
-                        setNotificationsOpen(false);
-                      }}
-                      className="self-start inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:text-primary-hover mt-1"
-                    >
-                      <span>{n.cta}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
+                {notifications.length === 0 ? (
+                  <div className="p-6 text-center space-y-2">
+                    <p className="text-[13px] font-medium text-on-surface">No notifications yet</p>
+                    <p className="text-[12px] text-on-surface-secondary">
+                      Email alerts and captured client messages appear here once created.
+                    </p>
                   </div>
-                ))}
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      className={`p-4 flex flex-col gap-1 transition-colors ${!n.isRead ? 'bg-primary-container/25' : ''}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-medium text-primary">{n.title}</span>
+                        <span className="text-[11px] text-on-surface-muted tabular-nums">
+                          {new Date(n.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-[13px] text-on-surface leading-snug">{n.body}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate((n.targetView as ActiveView) || 'integrations');
+                          setNotificationsOpen(false);
+                        }}
+                        className="self-start inline-flex items-center gap-1 text-[12px] font-medium text-primary hover:text-primary-hover mt-1"
+                      >
+                        <span>Open view</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             </motion.div>
           </div>
