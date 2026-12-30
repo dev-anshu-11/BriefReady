@@ -8,6 +8,8 @@ const __dirname = path.dirname(__filename);
 
 const DEFAULT_DB_PATH = process.env.BRIEFREADY_DB_PATH
   ? path.resolve(process.env.BRIEFREADY_DB_PATH)
+  : process.env.VERCEL
+  ? '/tmp/briefready.sqlite'
   : path.resolve(__dirname, '..', 'data', 'briefready.sqlite');
 
 let dbInstance: DatabaseSync | null = null;

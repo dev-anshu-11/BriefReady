@@ -1,9 +1,32 @@
+# Dependencies & Build Outputs
 node_modules/
 build/
 dist/
-data/
+server.js
 coverage/
-.DS_Store
-*.log
+.vercel/
+
+# Local Databases & Runtime Data
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Environment & Secrets
 .env*
 !.env.example
+
+# Logs & OS Files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Unusable / Scratch / Duplicate Local Files
+.aistudio/
+design/
+extension/
+bun.lock
+public/assets/aistudio/
