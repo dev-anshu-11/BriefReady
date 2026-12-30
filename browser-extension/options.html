@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>BriefReady Companion — Settings</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; background: #f4f6f8; color: #172033; }
+    .card { background: #fff; border: 1px solid #e3e7ed; border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 0 0 8px; }
+    p { font-size: 13px; color: #667085; line-height: 1.5; }
+    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; }
+    input[type="text"] { width: 100%; padding: 8px 10px; border: 1px solid #d2d8e2; border-radius: 6px; font-size: 13px; }
+    button { padding: 8px 14px; border-radius: 6px; border: none; background: #234fe6; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    button.danger { background: #c73440; }
+    .note { font-size: 12px; background: #fff4e0; color: #924f04; border: 1px solid #f0cf8e; border-radius: 6px; padding: 10px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>BriefReady Companion Settings</h1>
+  <p>Configure server connection, privacy disclosures, and opt-in email monitoring.</p>
+
+  <div class="card">
+    <h2>Server Connection</h2>
+    <label for="baseUrl">BriefReady Server URL</label>
+    <input id="baseUrl" type="text" value="http://localhost:3000" />
+    <button id="saveBtn" type="button">Save URL</button>
+    <button id="disconnectBtn" class="danger" type="button" style="margin-left:8px;">Disconnect Extension</button>
+    <p id="msg" style="margin-top:8px;"></p>
+  </div>
+
+  <div class="card">
+    <h2>Automatic Email Monitoring (Opt-in)</h2>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:500;">
+      <input id="autoMonitor" type="checkbox" disabled />
+      Enable Automatic Email Monitoring (Gmail API / Outlook Graph)
+    </label>
+    <div class="note">
+      <strong>Configuration Required:</strong> Official server-side OAuth credentials (<code>GOOGLE_CLIENT_ID</code> / <code>MICROSOFT_CLIENT_ID</code>) must be configured in BriefReady's backend before automatic mailbox monitoring can be enabled. Quick Capture works independently without automatic monitoring.
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

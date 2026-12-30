@@ -1,0 +1,330 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --br-background: 241 244 250;
+  --br-on-background: 15 25 43;
+  --br-surface-sidebar: 252 253 255;
+  --br-surface: 255 255 255;
+  --br-on-surface: 15 25 43;
+  --br-on-surface-secondary: 82 94 115;
+  --br-on-surface-muted: 112 124 144;
+  --br-surface-subtle: 244 247 253;
+  --br-on-surface-subtle: 42 54 74;
+  --br-surface-elevated: 255 255 255;
+  --br-outline: 219 226 238;
+  --br-outline-strong: 193 204 222;
+  --br-primary: 35 79 230;
+  --br-on-primary: 255 255 255;
+  --br-primary-hover: 26 62 192;
+  --br-primary-container: 232 239 255;
+  --br-on-primary-container: 26 62 192;
+  --br-focus-ring: 108 152 248;
+  --br-confirmed: 14 138 93;
+  --br-confirmed-container: 229 248 240;
+  --br-on-confirmed-container: 11 102 68;
+  --br-unclear: 194 107 6;
+  --br-unclear-container: 255 244 224;
+  --br-on-unclear-container: 146 79 4;
+  --br-missing: 82 97 118;
+  --br-missing-container: 236 240 247;
+  --br-on-missing-container: 58 72 92;
+  --br-destructive: 199 52 64;
+  --br-on-destructive: 255 255 255;
+  --br-destructive-container: 254 235 237;
+  --br-on-destructive-container: 156 34 44;
+  --br-accent-indigo: 79 70 229;
+  --br-shadow-card: 0 1px 2px rgba(15, 25, 43, 0.04), 0 4px 14px rgba(35, 79, 230, 0.03);
+  --br-shadow-raised: 0 12px 32px rgba(15, 25, 43, 0.1), 0 2px 8px rgba(35, 79, 230, 0.06);
+}
+
+html.dark {
+  color-scheme: dark;
+  --br-background: 15 15 15;
+  --br-on-background: 241 241 241;
+  --br-surface-sidebar: 15 15 15;
+  --br-surface: 33 33 33;
+  --br-on-surface: 241 241 241;
+  --br-on-surface-secondary: 170 170 170;
+  --br-on-surface-muted: 113 113 113;
+  --br-surface-subtle: 40 40 40;
+  --br-on-surface-subtle: 229 229 229;
+  --br-surface-elevated: 44 44 44;
+  --br-outline: 48 48 48;
+  --br-outline-strong: 68 68 68;
+  --br-primary: 91 141 239;
+  --br-on-primary: 255 255 255;
+  --br-primary-hover: 122 164 245;
+  --br-primary-container: 28 38 56;
+  --br-on-primary-container: 168 200 255;
+  --br-focus-ring: 91 141 239;
+  --br-confirmed: 62 199 138;
+  --br-confirmed-container: 24 44 35;
+  --br-on-confirmed-container: 138 228 186;
+  --br-unclear: 238 179 75;
+  --br-unclear-container: 48 37 20;
+  --br-on-unclear-container: 248 212 138;
+  --br-missing: 160 160 160;
+  --br-missing-container: 40 40 40;
+  --br-on-missing-container: 212 212 212;
+  --br-destructive: 240 104 104;
+  --br-on-destructive: 15 15 15;
+  --br-destructive-container: 52 26 26;
+  --br-on-destructive-container: 254 172 172;
+  --br-accent-indigo: 112 132 246;
+  --br-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --br-shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+@theme inline {
+  --color-background: rgb(var(--br-background));
+  --color-on-background: rgb(var(--br-on-background));
+  --color-surface-sidebar: rgb(var(--br-surface-sidebar));
+  --color-surface: rgb(var(--br-surface));
+  --color-on-surface: rgb(var(--br-on-surface));
+  --color-on-surface-secondary: rgb(var(--br-on-surface-secondary));
+  --color-on-surface-muted: rgb(var(--br-on-surface-muted));
+  --color-surface-subtle: rgb(var(--br-surface-subtle));
+  --color-on-surface-subtle: rgb(var(--br-on-surface-subtle));
+  --color-surface-elevated: rgb(var(--br-surface-elevated));
+  --color-outline: rgb(var(--br-outline));
+  --color-outline-strong: rgb(var(--br-outline-strong));
+  --color-primary: rgb(var(--br-primary));
+  --color-on-primary: rgb(var(--br-on-primary));
+  --color-primary-hover: rgb(var(--br-primary-hover));
+  --color-primary-container: rgb(var(--br-primary-container));
+  --color-on-primary-container: rgb(var(--br-on-primary-container));
+  --color-focus-ring: rgb(var(--br-focus-ring));
+  --color-confirmed: rgb(var(--br-confirmed));
+  --color-confirmed-container: rgb(var(--br-confirmed-container));
+  --color-on-confirmed-container: rgb(var(--br-on-confirmed-container));
+  --color-unclear: rgb(var(--br-unclear));
+  --color-unclear-container: rgb(var(--br-unclear-container));
+  --color-on-unclear-container: rgb(var(--br-on-unclear-container));
+  --color-missing: rgb(var(--br-missing));
+  --color-missing-container: rgb(var(--br-missing-container));
+  --color-on-missing-container: rgb(var(--br-on-missing-container));
+  --color-destructive: rgb(var(--br-destructive));
+  --color-on-destructive: rgb(var(--br-on-destructive));
+  --color-destructive-container: rgb(var(--br-destructive-container));
+  --color-on-destructive-container: rgb(var(--br-on-destructive-container));
+  --color-accent-indigo: rgb(var(--br-accent-indigo));
+
+  --shadow-card: var(--br-shadow-card);
+  --shadow-raised: var(--br-shadow-raised);
+
+  --font-headline: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-label: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  background-color: rgb(var(--br-background));
+  color: rgb(var(--br-on-surface));
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+html.dark body {
+  letter-spacing: 0.006em;
+}
+
+h1, h2, h3, .font-headline {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  text-wrap: balance;
+}
+
+/* Signature Architectural Blueprint Canvas Backdrop */
+.blueprint-canvas {
+  background-color: rgb(var(--br-background));
+  background-image:
+    radial-gradient(ellipse 70% 42% at 88% -4%, rgb(var(--br-primary) / 0.08), transparent 62%),
+    radial-gradient(ellipse 55% 38% at 4% 12%, rgb(var(--br-confirmed) / 0.055), transparent 58%),
+    radial-gradient(ellipse 46% 36% at 50% 102%, rgb(var(--br-unclear) / 0.045), transparent 60%),
+    radial-gradient(rgb(var(--br-outline-strong) / 0.42) 0.9px, transparent 0.9px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px;
+}
+
+html.dark .blueprint-canvas {
+  background-color: #0f0f0f;
+  background-image:
+    radial-gradient(ellipse 60% 35% at 85% 0%, rgba(255, 255, 255, 0.025), transparent 60%),
+    radial-gradient(rgba(255, 255, 255, 0.06) 0.9px, transparent 0.9px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+/* Editorial Hero Banner Surface */
+.hero-drafting-card {
+  background-color: rgb(var(--br-surface));
+  background-image:
+    linear-gradient(115deg, rgb(var(--br-surface)) 0%, rgb(var(--br-primary-container) / 0.42) 55%, rgb(var(--br-confirmed-container) / 0.34) 100%),
+    linear-gradient(to right, rgb(var(--br-outline) / 0.36) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--br-outline) / 0.36) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+html.dark .hero-drafting-card {
+  background-color: #212121;
+  background-image:
+    linear-gradient(125deg, #212121 0%, #1a1a1a 60%, #181818 100%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Subtle architectural top hairline & shadow polish for cards */
+.studio-card {
+  background-color: rgb(var(--br-surface));
+  border: 1px solid rgb(var(--br-outline));
+  box-shadow: var(--br-shadow-card);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.studio-card:hover {
+  border-color: rgb(var(--br-outline-strong));
+}
+
+/* Refined Gradient-Edge AI Command Surface */
+.ai-command-frame {
+  position: relative;
+  background-color: rgb(var(--br-surface));
+  border: 1px solid rgb(var(--br-primary) / 0.24);
+  box-shadow:
+    0 1px 2px rgba(15, 25, 43, 0.04),
+    0 10px 30px rgb(var(--br-primary) / 0.08);
+  background-image:
+    radial-gradient(ellipse 65% 80% at 96% 0%, rgb(var(--br-primary) / 0.07), transparent 55%),
+    radial-gradient(ellipse 50% 60% at 0% 100%, rgb(var(--br-confirmed) / 0.05), transparent 55%);
+}
+
+html.dark .ai-command-frame {
+  background-color: #212121;
+  border-color: #363636;
+  background-image:
+    radial-gradient(ellipse 65% 80% at 96% 0%, rgba(255, 255, 255, 0.03), transparent 55%);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* Sidebar Drafting Identity Backdrop */
+.sidebar-studio-card {
+  background-image: linear-gradient(135deg, rgb(var(--br-primary-container) / 0.65), rgb(var(--br-surface-subtle)));
+}
+
+html.dark .sidebar-studio-card {
+  background-color: #212121;
+  background-image: linear-gradient(135deg, #272727, #1c1c1c);
+}
+
+/* Illustrative Frame Stage */
+.illustrative-stage {
+  background-color: rgb(var(--br-surface-subtle));
+  background-image:
+    radial-gradient(circle at 88% 18%, rgb(var(--br-primary) / 0.1), transparent 46%),
+    radial-gradient(circle at 12% 85%, rgb(var(--br-confirmed) / 0.07), transparent 42%),
+    radial-gradient(rgb(var(--br-outline-strong) / 0.52) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 18px 18px;
+}
+
+html.dark .illustrative-stage {
+  background-color: #181818;
+  background-image:
+    radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.04), transparent 46%),
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 18px 18px;
+}
+
+.illustrative-art {
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1), filter 200ms ease;
+}
+
+html.dark .illustrative-art {
+  filter: brightness(0.9) contrast(1.06) saturate(1.04);
+}
+
+/* Subtle diagonal accent strip used on featured blueprint cards */
+.accent-top-bar-primary {
+  background-image: linear-gradient(90deg, rgb(var(--br-primary)), rgb(var(--br-accent-indigo)), rgb(var(--br-confirmed)));
+}
+
+/* Refined subtle scrollbars matched to theme tokens */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--br-outline-strong)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--br-outline-strong));
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--br-on-surface-muted));
+}
+
+/* Smooth animated flow for active dependency connectors */
+@keyframes br-dash-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.br-connector-flow {
+  animation: br-dash-flow 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Global accessible keyboard focus & mobile overflow guard */
+html, body {
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+[tabindex]:not([tabindex="-1"]) {
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  box-shadow: 0 0 0 2px rgb(var(--br-surface)), 0 0 0 4px rgb(var(--br-focus-ring));
+}
+
+button:disabled {
+  cursor: not-allowed;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BriefReady",
+  "description": "Client requirement intake, communication review inbox, dependency intelligence, client review portal, and lifecycle exports workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
