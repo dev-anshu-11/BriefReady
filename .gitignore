@@ -7,7 +7,7 @@ coverage/
 .vercel/
 
 # Local Databases & Runtime Data
-data/
+/data/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
