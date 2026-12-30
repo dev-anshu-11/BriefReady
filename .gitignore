@@ -5,6 +5,9 @@ dist/
 server.js
 coverage/
 .vercel/
+.env
+.env.example
+
 
 # Local Databases & Runtime Data
 /data/
@@ -30,3 +33,15 @@ design/
 extension/
 bun.lock
 public/assets/aistudio/
+
+# Submission Package & Internal Audit / Report Markdown Files
+submission/
+ARCHITECTURE.md
+DECISIONS.md
+FINAL_RELEASE_REPORT.md
+IMPLEMENTATION_STATUS.md
+PRODUCT_EXCELLENCE_AUDIT.md
+REPOSITORY_AUDIT.md
+ROUND2_AUDIT_REPORT.md
+ROUND2_GAP_ANALYSIS.md
+TESTING_REPORT.md
