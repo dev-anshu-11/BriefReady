@@ -1,23 +1,14 @@
 # BriefReady — Working Project Link
 
 ## Current Deployment Status
-- **Status:** Not yet deployed to a public URL from this local environment.
-- **Reason / Blocker:** No cloud hosting CLI session, service credentials, or `APP_URL` deployment target are configured in this workspace. Per submission integrity rules, no placeholder or invented URL is listed.
+- **Verified Public Deployment URL:** Pending manual Vercel deployment check *(no live public URL was provided or verified from this local workspace; no placeholder URL is invented)*.
+- **GitHub Repositories (Pushed & Up-to-Date at `96e21c8`):**
+  - `https://github.com/dev-anshu-11/briefreadybyarc`
+  - `https://github.com/dev-anshu-11/BriefReady`
+- **Local Production Server Verified:** Yes (`npm run build && npm start` → `http://localhost:3000`).
 
-## Verified Local Runtime
-- **Command:** `npm run build && npm start` (or double-click `run.bat` on Windows)
-- **Local URL:** `http://localhost:3000`
-- **Production Build Verified:** Yes (`dist/` + `server.js` built cleanly on 31 December 2026)
-
-## Exact Steps to Deploy Publicly (Node.js Host — Render / Railway / Fly.io)
-1. Push this repository to GitHub (see `REPOSITORY_LINK.md`).
-2. Create a new **Web Service** on Render or Railway connected to the repository.
-3. Configure:
-   - **Runtime:** Node.js `>= 22.5` (tested on Node `v25.2.1`)
-   - **Build Command:** `npm install && npm run build`
-   - **Start Command:** `npm start`
-   - **Environment Variables:**
-     - `NODE_ENV=production`
-     - `GEMINI_API_KEY=<optional — enables live Gemini; works cleanly without it>`
-     - `BRIEFREADY_DB_PATH=/var/data/briefready.sqlite` *(attach persistent disk if desired)*
-4. After deployment, open the generated `https://...` URL, click **Insert Sample Request → Analyze Request**, verify edit/save/copy work, and paste that verified public URL into your hackathon submission portal.
+## Deploy on Vercel (Configured via `vercel.json` & `api/index.ts`)
+1. Import `dev-anshu-11/briefreadybyarc` (or `dev-anshu-11/BriefReady`) in Vercel.
+2. Set **Node.js Version** to **`22.x`** in Project Settings (required for `node:sqlite`).
+3. *(Optional)* Add `GEMINI_API_KEY` in Environment Variables for live Gemini extraction (works honestly without it in `local_rule_based` mode).
+4. Deploy, open the generated `https://*.vercel.app` URL, click **Insert Sample Request → Analyze Request**, verify edit/save/copy work, and paste that verified URL here and in your submission form.
