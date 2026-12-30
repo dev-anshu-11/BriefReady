@@ -150,8 +150,7 @@ export function triggerReplayOnboarding() {
 
 export function OnboardingTour() {
   const { setActiveView } = useApp();
-  // Never block first-time judges with a modal — tour is always available via "Replay Product Tour" in Settings
-  const [phase, setPhase] = useState<TourPhase>('closed');
+  const [phase, setPhase] = useState<TourPhase>(() => (readOnboardingFinished() ? 'closed' : 'welcome'));
   const [stepIndex, setStepIndex] = useState(0);
   const [spot, setSpot] = useState<SpotlightRect | null>(null);
 
