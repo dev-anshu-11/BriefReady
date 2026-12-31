@@ -80,7 +80,12 @@ interface AppContextValue {
   addClarification: (projectId: string, reqCode: string, question: string, recipient: string) => void;
   toggleClientApproval: (projectId: string) => void;
   updateRequirementStatus: (projectId: string, reqId: string, status: Requirement['status']) => void;
+  addRequirement: (projectId: string, title: string, detail: string, status: Requirement['status']) => void;
+  deleteRequirement: (projectId: string, reqId: string) => void;
   addProject: (name: string, client: string, owner: string, dueDate: string) => void;
+  updateProject: (projectId: string, patch: { name: string; client: string; owner: string; dueDate: string }) => void;
+  duplicateProject: (projectId: string) => void;
+  deleteProject: (projectId: string) => boolean;
   pushBriefToWorkspace: (payload: {
     projectName: string;
     confirmedRequirements: Array<{ code: string; title: string; statement: string; evidenceQuote?: string }>;
@@ -1043,6 +1048,194 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [showToast]
   );
 
+  const updateProject = useCallback(
+    (projectId: string, patch: { name: string; client: string; owner: string; dueDate: string }) => {
+      const nextName = patch.name.trim();
+      const nextClient = patch.client.trim();
+      if (!nextName || !nextClient) return;
+      setState((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                name: nextName,
+                client: nextClient,
+                owner: patch.owner.trim() || p.owner,
+                dueDate: patch.dueDate.trim() || p.dueDate,
+              }
+            : p
+        ),
+        transactions: [
+          {
+            id: uid('txn'),
+            timestamp: formatNowTime(),
+            actor: prev.userName,
+            category: 'project',
+            action: 'Project Updated',
+            detail: `Updated project details for "${nextName}" (${nextClient}).`,
+          },
+          ...prev.transactions,
+        ],
+      }));
+      showToast(`Updated project "${nextName}".`, 'confirmed');
+    },
+    [showToast]
+  );
+
+  const duplicateProject = useCallback(
+    (projectId: string) => {
+      const source = state.projects.find((p) => p.id === projectId);
+      if (!source) return;
+      const newId = uid('proj');
+      const copyName = `${source.name} (Copy)`;
+      setState((prev) => ({
+        ...prev,
+        activeProjectId: newId,
+        projects: [
+          {
+            ...source,
+            id: newId,
+            name: copyName,
+            clientApproved: false,
+            baselineVersion: 'v0.1',
+            requirements: source.requirements.map((r) => ({ ...r, id: uid('req') })),
+            effortItems: source.effortItems.map((e) => ({ ...e, id: uid('eff') })),
+            compatibilityChecks: source.compatibilityChecks.map((c) => ({ ...c, id: uid('cmp') })),
+          },
+          ...prev.projects,
+        ],
+        transactions: [
+          {
+            id: uid('txn'),
+            timestamp: formatNowTime(),
+            actor: prev.userName,
+            category: 'project',
+            action: 'Project Duplicated',
+            detail: `Duplicated "${source.name}" as "${copyName}".`,
+          },
+          ...prev.transactions,
+        ],
+      }));
+      showToast(`Duplicated "${source.name}" as "${copyName}".`, 'confirmed');
+    },
+    [state.projects, showToast]
+  );
+
+  const deleteProject = useCallback(
+    (projectId: string): boolean => {
+      if (state.projects.length <= 1) {
+        showToast('Keep at least one project in the workspace. You can edit or rename it instead.', 'unclear');
+        return false;
+      }
+      const target = state.projects.find((p) => p.id === projectId);
+      if (!target) return false;
+      const remaining = state.projects.filter((p) => p.id !== projectId);
+      setState((prev) => ({
+        ...prev,
+        activeProjectId: prev.activeProjectId === projectId ? remaining[0].id : prev.activeProjectId,
+        projects: prev.projects.filter((p) => p.id !== projectId),
+        clarifications: prev.clarifications.filter((c) => c.projectId !== projectId),
+        inbox: prev.inbox.map((i) =>
+          i.matchedProjectId === projectId ? { ...i, matchedProjectId: null } : i
+        ),
+        transactions: [
+          {
+            id: uid('txn'),
+            timestamp: formatNowTime(),
+            actor: prev.userName,
+            category: 'project',
+            action: 'Project Deleted',
+            detail: `Deleted workspace project "${target.name}" (${target.requirements.length} requirement(s)).`,
+          },
+          ...prev.transactions,
+        ],
+      }));
+      showToast(`Deleted project "${target.name}".`, 'unclear');
+      return true;
+    },
+    [state.projects, showToast]
+  );
+
+  const addRequirement = useCallback(
+    (projectId: string, title: string, detail: string, status: Requirement['status']) => {
+      const cleanTitle = title.trim();
+      if (!cleanTitle) return;
+      const nowLabel = formatNowTime();
+      setState((prev) => {
+        const projects = prev.projects.map((p) => {
+          if (p.id !== projectId) return p;
+          const nextNum = p.requirements.length + 1;
+          const newReq: Requirement = {
+            id: uid('req'),
+            code: `REQ-${String(nextNum).padStart(2, '0')}`,
+            title: cleanTitle,
+            detail: detail.trim() || 'Added manually in All Projects.',
+            status,
+            source: 'Manual Entry',
+            hoursMin: 4,
+            hoursMax: 10,
+            complexity: 'Medium',
+            updatedAt: nowLabel,
+          };
+          const nextProj = { ...p, requirements: [...p.requirements, newReq] };
+          nextProj.readiness = recalcProjectReadiness(nextProj, prev.clarifications);
+          return nextProj;
+        });
+        return {
+          ...prev,
+          projects,
+          transactions: [
+            {
+              id: uid('txn'),
+              timestamp: nowLabel,
+              actor: prev.userName,
+              category: 'project',
+              action: 'Requirement Added',
+              detail: `Added "${cleanTitle}" (${status}).`,
+            },
+            ...prev.transactions,
+          ],
+        };
+      });
+      showToast(`Added requirement "${cleanTitle}".`, 'confirmed');
+    },
+    [showToast]
+  );
+
+  const deleteRequirement = useCallback(
+    (projectId: string, reqId: string) => {
+      setState((prev) => {
+        let removedTitle = 'requirement';
+        const projects = prev.projects.map((p) => {
+          if (p.id !== projectId) return p;
+          const target = p.requirements.find((r) => r.id === reqId);
+          if (target) removedTitle = `${target.code} (${target.title})`;
+          const nextProj = { ...p, requirements: p.requirements.filter((r) => r.id !== reqId) };
+          nextProj.readiness = recalcProjectReadiness(nextProj, prev.clarifications);
+          return nextProj;
+        });
+        return {
+          ...prev,
+          projects,
+          transactions: [
+            {
+              id: uid('txn'),
+              timestamp: formatNowTime(),
+              actor: prev.userName,
+              category: 'project',
+              action: 'Requirement Deleted',
+              detail: `Removed ${removedTitle}.`,
+            },
+            ...prev.transactions,
+          ],
+        };
+      });
+      showToast('Requirement removed.', 'unclear');
+    },
+    [showToast]
+  );
+
   const updateAccountProfile = useCallback(
     (name: string, email: string, workspaceName: string) => {
       const initials = name
@@ -1227,7 +1420,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addClarification,
     toggleClientApproval,
     updateRequirementStatus,
+    addRequirement,
+    deleteRequirement,
     addProject,
+    updateProject,
+    duplicateProject,
+    deleteProject,
     pushBriefToWorkspace,
     updateAccountProfile,
     toggleReviewMode,
