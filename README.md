@@ -87,4 +87,4 @@ Open **http://localhost:3000**.
 ## Documentation
 
 - [PRODUCT_EXCELLENCE_AUDIT.md](./PRODUCT_EXCELLENCE_AUDIT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) · [TESTING_REPORT.md](./TESTING_REPORT.md) · [DECISIONS.md](./DECISIONS.md) · [FINAL_RELEASE_REPORT.md](./FINAL_RELEASE_REPORT.md)
-- [Round 2 Submission Package](./submission/) *(includes PDF report, completed features, testing report, and Round 3 roadmap)*
+
